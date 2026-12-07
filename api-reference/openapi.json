@@ -1065,7 +1065,7 @@
     "/bulk-upload": {
       "post": {
         "summary": "Bulk upload domains (CSV)",
-        "description": "Upload a CSV/TXT file of domains and selling prices to list them as Standard (or Plus) listings. This is the same process as the Upload page at atom.com/domains/upload. The file is validated first; only a fully valid file is accepted and queued. Only one file can be queued or processing at a time per account: poll `/bulk-upload-status` and upload the next file when it completes.\n\n**File format:** one domain per row, `domain,price` (header row optional), e.g. `example.com,1500`. Max 1,000,000 rows. Send as `multipart/form-data` field `file` (`.csv` or `.txt`).",
+        "description": "Upload a CSV/TXT file of domains and selling prices to list them as Standard (or Plus) listings. This is the same process as the Upload page at atom.com/domains/upload. The file is validated first; only a fully valid file is accepted and queued.\n\n**Limits**\n- Max **5,000 domains** per file.\n- Only **one file at a time** per account: while a file is queued or processing, a new upload is rejected with `409`. Poll `/bulk-upload-status` and upload the next file when it completes.\n- Rate limit: **300 requests per minute** per endpoint by default (HTTP `429` with `retry_after` when exceeded). Contact support for a different limit on your token.\n\n**File format:** one domain per row, `domain,price` (header row optional), e.g. `example.com,1500`. Send as `multipart/form-data` field `file` (`.csv` or `.txt`).",
         "parameters": [
           {
             "name": "api_token",
@@ -1221,7 +1221,7 @@
     "/bulk-upload-status": {
       "get": {
         "summary": "Bulk upload status",
-        "description": "Returns progress of a bulk upload. Omit `upload_id` to get your most recent upload. `can_upload` tells you whether a new file will be accepted.",
+        "description": "Returns progress of a bulk upload. `upload_id` is required and must belong to the authenticated `user_id`; otherwise `404` is returned. `can_upload` tells you whether a new file will be accepted. Rate limit: 300 requests per minute by default.",
         "parameters": [
           {
             "name": "api_token",
@@ -1244,8 +1244,8 @@
           {
             "name": "upload_id",
             "in": "query",
-            "description": "Upload ID returned by `/bulk-upload`. Defaults to the latest upload.",
-            "required": false,
+            "description": "Upload ID returned by `/bulk-upload`",
+            "required": true,
             "schema": {
               "type": "integer"
             }
@@ -1267,7 +1267,6 @@
                     "uploaded": 119800,
                     "failed": 700,
                     "percent": 48,
-                    "errors_available": true,
                     "created_at": "2026-12-07 10:00:00",
                     "updated_at": "2026-12-07 10:12:41"
                   },
@@ -1298,110 +1297,26 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "/bulk-upload-errors": {
-      "get": {
-        "summary": "Bulk upload errors",
-        "description": "Returns the domains that could not be added, with an error code and message. Default output is a CSV download (`Domain,Error Code,Error`); use `format=json` for paged JSON.",
-        "parameters": [
-          {
-            "name": "api_token",
-            "in": "query",
-            "description": "Your API key",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
           },
-          {
-            "name": "user_id",
-            "in": "query",
-            "description": "Your Atom user ID",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "name": "upload_id",
-            "in": "query",
-            "description": "Upload ID returned by `/bulk-upload`",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            }
-          },
-          {
-            "name": "format",
-            "in": "query",
-            "required": false,
-            "description": "`csv` (default) or `json`",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "csv",
-                "json"
-              ],
-              "default": "csv"
-            }
-          },
-          {
-            "name": "offset",
-            "in": "query",
-            "required": false,
-            "description": "JSON only: rows to skip",
-            "schema": {
-              "type": "integer",
-              "default": 0
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "description": "JSON only: rows to return (max 5000)",
-            "schema": {
-              "type": "integer",
-              "default": 1000
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Failed domains",
-            "content": {
-              "application/json": {
-                "example": {
-                  "success": true,
-                  "upload_id": 123,
-                  "offset": 0,
-                  "count": 1,
-                  "has_more": false,
-                  "errors": [
-                    {
-                      "domain": "example.com",
-                      "error_code": "DOMAIN_EXISTS",
-                      "error": "example.com - already uploaded by different seller."
-                    }
-                  ]
-                }
-              },
-              "text/csv": {
-                "example": "Domain,Error Code,Error\n\"example.com\",\"DOMAIN_EXISTS\",\"already uploaded by different seller.\"\n"
-              }
-            }
-          },
-          "404": {
-            "description": "Upload not found or no errors",
+          "400": {
+            "description": "upload_id missing or invalid",
             "content": {
               "application/json": {
                 "example": {
                   "success": false,
-                  "error": "no_errors",
-                  "message": "No errors to download."
+                  "error": "upload_id_required",
+                  "message": "upload_id is required."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "example": {
+                  "message": "Rate limit exceeded (301/300 per minute), try again in 42 seconds",
+                  "retry_after": 42
                 }
               }
             }

@@ -151,8 +151,7 @@
               "api-reference/seller_apis/upload_grade_domains",
               "api-reference/seller_apis/get_grade_domain_result",
               "api-reference/seller_apis/bulk_upload",
-              "api-reference/seller_apis/bulk_upload_status",
-              "api-reference/seller_apis/bulk_upload_errors"
+              "api-reference/seller_apis/bulk_upload_status"
             ]
           }
         ]
