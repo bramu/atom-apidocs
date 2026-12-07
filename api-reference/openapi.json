@@ -1062,6 +1062,353 @@
         }
       }
     },
+    "/bulk-upload": {
+      "post": {
+        "summary": "Bulk upload domains (CSV)",
+        "description": "Upload a CSV/TXT file of domains and selling prices to list them as Standard (or Plus) listings. This is the same process as the Upload page at atom.com/domains/upload. The file is validated first; only a fully valid file is accepted and queued. Only one file can be queued or processing at a time per account: poll `/bulk-upload-status` and upload the next file when it completes.\n\n**File format:** one domain per row, `domain,price` (header row optional), e.g. `example.com,1500`. Max 1,000,000 rows. Send as `multipart/form-data` field `file` (`.csv` or `.txt`).",
+        "parameters": [
+          {
+            "name": "api_token",
+            "in": "query",
+            "description": "Your API key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "query",
+            "description": "Your Atom user ID",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "CSV or TXT file, one `domain,price` per row"
+                  },
+                  "listing_type": {
+                    "type": "string",
+                    "enum": [
+                      "standard",
+                      "plus"
+                    ],
+                    "default": "standard",
+                    "description": "Listing type applied to the uploaded domains"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "File accepted and queued",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": true,
+                  "message": "File accepted. Processing can take several minutes; poll bulk-upload-status for progress.",
+                  "upload_id": 123,
+                  "status": "queued",
+                  "total_domains": 250000,
+                  "listing_type": "standard"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing file, wrong format or invalid listing_type",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": "invalid_format",
+                  "message": "Invalid Format: Please upload csv or txt"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid API token or insufficient permissions",
+            "content": {
+              "application/json": {
+                "example": {
+                  "message": "Invalid API token or insufficient permissions"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Another file is still queued or processing",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": "upload_in_progress",
+                  "message": "A file is still being processed. Wait until it completes before uploading another.",
+                  "active_upload_id": 122
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "File exceeds the upload size limit",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": "file_too_large",
+                  "message": "File exceeds the server upload limit (20M). Split it into smaller files and upload them one after another."
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed; nothing was queued",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": "validation_failed",
+                  "message": "File was not accepted. Fix the rows below and upload again.",
+                  "invalid_rows": 2,
+                  "errors": [
+                    {
+                      "row": 14,
+                      "value": "bad_name.com,100",
+                      "reason": "Domain contains spaces or invalid characters"
+                    },
+                    {
+                      "row": 27,
+                      "value": "example.com,abc",
+                      "reason": "Price is not a valid number"
+                    }
+                  ],
+                  "errors_truncated": false
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "example": {
+                  "message": "Rate limit exceeded (301/300 per minute), try again in 42 seconds",
+                  "retry_after": 42
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bulk-upload-status": {
+      "get": {
+        "summary": "Bulk upload status",
+        "description": "Returns progress of a bulk upload. Omit `upload_id` to get your most recent upload. `can_upload` tells you whether a new file will be accepted.",
+        "parameters": [
+          {
+            "name": "api_token",
+            "in": "query",
+            "description": "Your API key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "query",
+            "description": "Your Atom user ID",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "upload_id",
+            "in": "query",
+            "description": "Upload ID returned by `/bulk-upload`. Defaults to the latest upload.",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Upload status. `status` is one of queued, processing, completed, failed.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": true,
+                  "upload": {
+                    "upload_id": 123,
+                    "status": "processing",
+                    "listing_type": "standard",
+                    "total_domains": 250000,
+                    "processed": 120500,
+                    "uploaded": 119800,
+                    "failed": 700,
+                    "percent": 48,
+                    "errors_available": true,
+                    "created_at": "2026-12-07 10:00:00",
+                    "updated_at": "2026-12-07 10:12:41"
+                  },
+                  "can_upload": false,
+                  "active_upload_id": 123
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid API token or insufficient permissions",
+            "content": {
+              "application/json": {
+                "example": {
+                  "message": "Invalid API token or insufficient permissions"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Upload not found",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": "not_found",
+                  "message": "Upload not found."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bulk-upload-errors": {
+      "get": {
+        "summary": "Bulk upload errors",
+        "description": "Returns the domains that could not be added, with an error code and message. Default output is a CSV download (`Domain,Error Code,Error`); use `format=json` for paged JSON.",
+        "parameters": [
+          {
+            "name": "api_token",
+            "in": "query",
+            "description": "Your API key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "query",
+            "description": "Your Atom user ID",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "upload_id",
+            "in": "query",
+            "description": "Upload ID returned by `/bulk-upload`",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "description": "`csv` (default) or `json`",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "csv",
+                "json"
+              ],
+              "default": "csv"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "JSON only: rows to skip",
+            "schema": {
+              "type": "integer",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "JSON only: rows to return (max 5000)",
+            "schema": {
+              "type": "integer",
+              "default": 1000
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Failed domains",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": true,
+                  "upload_id": 123,
+                  "offset": 0,
+                  "count": 1,
+                  "has_more": false,
+                  "errors": [
+                    {
+                      "domain": "example.com",
+                      "error_code": "DOMAIN_EXISTS",
+                      "error": "example.com - already uploaded by different seller."
+                    }
+                  ]
+                }
+              },
+              "text/csv": {
+                "example": "Domain,Error Code,Error\n\"example.com\",\"DOMAIN_EXISTS\",\"already uploaded by different seller.\"\n"
+              }
+            }
+          },
+          "404": {
+            "description": "Upload not found or no errors",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": false,
+                  "error": "no_errors",
+                  "message": "No errors to download."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/get-grade-domain-result": {
       "get": {
         "description": "Retrieve the results of a previously submitted domain grading batch, including quality scores and brand-fit assessments.",
