@@ -25,7 +25,7 @@ Every Partnership API error returns an HTTP status code and a JSON body in the s
 | HTTP | `error_code` | Returned by | What it means | What to do |
 | ---- | ------------ | ----------- | ------------- | ---------- |
 | 400 | `MISSING_PARAMETER` | Any endpoint with required parameters | A required parameter (such as `domain_id`, `domain_name`, `order_id`, or `query` for `/semantic-search`) is missing. | Add the parameter named in `message`. |
-| 400 | `INVALID_PARAMETER` | `/domain-data`, `/confirm-order`, `/order-details`, `/new-listings` | A parameter has an invalid value, for example a non-numeric `payment_amount` or `order_id`. | Fix the value described in `message`. |
+| 400 | `INVALID_PARAMETER` | `/partnership-search`, `/domain-data`, `/confirm-order`, `/order-details`, `/new-listings` | A parameter has an invalid value, for example a non-numeric `payment_amount` or `order_id`, or a search flag filter that isn't `true` or `false`. | Fix the value described in `message`. |
 | 401 | `INVALID_CREDENTIALS` | All | `api_token` or `user_id` is missing or wrong. | Check both values on the API Access page. |
 | 403 | `PARTNER_ACCESS_REQUIRED` | All | The key is valid but doesn't have access to this API (Partnership API, or Semantic Search for `/semantic-search`). | Request access from the API Access page. |
 | 403 | `HOLD_NOT_OWNED` | `/unhold-domain` | The domain is on hold, but not by your account. | Only release holds you placed. |
