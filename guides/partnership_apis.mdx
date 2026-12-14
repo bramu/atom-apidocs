@@ -10,74 +10,127 @@ title: Partnership API Guide
 
 ## Overview
 
-The Partnership APIs allow you to integrate Atom's premium domain marketplace into your platform. Your users can discover domains using AI-powered search, browse curated inventory, place holds, and complete purchases — all through a seamless API-driven workflow.
+The Partnership APIs let you sell Atom's premium domains on your own platform. Your customers search and browse Atom inventory on your site, you hold a domain while you take payment, then you confirm the order and receive the transfer auth code for your buyer.
 
-## Integration Workflow
+Partnership Search, New Listings and Domain Data return only partner-eligible domains: a Premium or Plus listing, with ownership verified, at a fixed price of **$500 or more**. Semantic Search can also return other listings (for example Make Offer or under $500), so check a domain with Domain Data before you hold it or take payment.
 
-### 1. Discover Domains
+## Before you start
+
+### Base URL
+
+```
+https://www.atom.com/api/marketplace
+```
+
+### Authentication
+
+Every request needs two query parameters:
+
+| Parameter | Description |
+| --------- | ----------- |
+| `api_token` | Your Partnership API key |
+| `user_id` | The Atom user ID the key belongs to |
+
+Get your key from [API Access](https://www.atom.com/dashboard/seller/api-access) in your Atom dashboard by requesting **Partnership API** access. A missing or wrong key returns `INVALID_CREDENTIALS` (HTTP 401); a key without partnership access returns `PARTNER_ACCESS_REQUIRED` (HTTP 403).
+
+```bash
+curl "https://www.atom.com/api/marketplace/domain-data?api_token=YOUR_API_KEY&user_id=YOUR_USER_ID&domain_name=brightly.com"
+```
+
+### Rate limits
+
+Your account may have a per-minute request limit, shown on the API Access page. Successful responses then include `X-RateLimit-Limit` and `X-RateLimit-Remaining` headers. Going over the limit returns HTTP 429 with error code `RATE_LIMITED`, a `Retry-After` header and a `retry_after` field (seconds). Wait that long before retrying.
+
+To keep your catalogue in sync, use [New Listings](/api-reference/parnership_apis/new_listings) once a day rather than calling Domain Data for every domain. If you miss a day, pass `date` to fetch it (up to 30 days back).
+
+### Responses and errors
+
+Successful responses have `"success": true` (Domain Data returns the domain object directly). Errors always use the same shape and a matching HTTP status:
+
+```json
+{
+  "success": false,
+  "error_code": "DOMAIN_ON_HOLD",
+  "message": "This domain is on hold by another buyer."
+}
+```
+
+Branch on `error_code`, not on `message`. See [Errors](/guides/partnership_errors) for every code and what to do about it.
+
+## Integration workflow
+
+### 1. Discover domains
 
 <CardGroup cols={2}>
-  <Card title="Semantic Search" icon="magnifying-glass">
-    Find relevant domains using natural language queries like "names for a healthcare startup" or "short brandable tech names." Returns the most relevant matches from Atom's marketplace.
+  <Card title="Semantic Search" icon="magnifying-glass" href="/api-reference/parnership_apis/semantic_search">
+    Find relevant domains with natural language, like "names for a healthcare startup" or "short brandable tech names".
   </Card>
-  <Card title="Domain Search" icon="list">
-    Browse available domains by keyword, category, or price range. Ideal for building filtered search experiences and catalog pages.
+  <Card title="Partnership Search" icon="list" href="/api-reference/parnership_apis/partnership_search">
+    Search by keyword and filter by category, TLD, price, length or listing date. Sort by best match (default) or `newest`.
   </Card>
 </CardGroup>
 
-**Endpoint:** `GET /api/marketplace/semantic-search` or `GET /api/marketplace/partnership-search`
+**Endpoints:** `GET /semantic-search`, `GET /partnership-search`, `GET /new-listings`
 
-### 2. Get Domain Details
+Each Partnership Search result includes two flags you can show your customers:
 
-Retrieve detailed information about a specific domain, including pricing, category, and availability status.
+| Field | Meaning |
+| ----- | ------- |
+| `instant_transfer` | `true` when the domain is already registered at Atom, so it can be handed over immediately after purchase. `false` means it's at another registrar and the handover takes longer. |
+| `exclusive` | `true` for Atom-exclusive inventory: a Premium listing whose nameservers point at Atom. |
 
-**Endpoint:** `GET /api/marketplace/domain-data`
+### 2. Get domain details
 
-### 3. Hold Domain
+Fetch the current price and status of one domain, by name or ID. Call this right before you hold or confirm: prices can change (for example when a discount ends) and domains can sell.
 
-Reserve a domain when a customer adds it to their cart or while you verify payment. The hold prevents the domain from being purchased by another buyer while you process the transaction.
+**Endpoint:** `GET /domain-data`
 
-**Endpoint:** `POST /api/marketplace/hold-domain`
+### 3. Hold the domain
 
-### 4. Unhold Domain
+Reserve the domain when your customer adds it to their cart or while you take payment. While you hold it, no one else can place a hold on it, and other partners see it as on hold in Domain Data.
 
-Release a previously reserved domain if the customer decides not to proceed.
+- Holds are released automatically after **5 days**.
+- Only one buyer can hold a domain. If someone else already holds it you get `DOMAIN_ON_HOLD`.
 
-**Endpoint:** `POST /api/marketplace/unhold-domain`
+**Endpoint:** `POST /hold-domain`
 
-### 5. Confirm Order
+### 4. Release the hold (if the customer doesn't buy)
 
-Confirm the purchase once payment has been collected and funds are verified. This finalizes the transaction and secures the transfer authorization code for your buyer.
+Release your hold so the domain goes back on sale. You can only release holds your account placed.
 
-**Endpoint:** `POST /api/marketplace/confirm-order`
+**Endpoint:** `POST /unhold-domain`
 
-### 6. Get Transfer Auth Code
+### 5. Confirm the order
 
-After a purchase is confirmed, retrieve the authorization code needed to transfer the domain to the buyer's registrar.
+Confirm once you have collected payment. This creates the order.
 
-**Endpoint:** `POST /api/marketplace/get-transfer-auth-code`
+- Without `payment_amount`, the order is created at the domain's current sale price.
+- With `payment_amount`, it must be **at least** the current sale price; otherwise you get `PAYMENT_AMOUNT_TOO_LOW` with the minimum in `min_payment_amount`. There is no upper limit, and the amount you send becomes the order price.
+- Confirming the same domain twice is safe: the second call returns your existing order.
 
-### 7. List Orders
+**Endpoint:** `POST /confirm-order`
 
-Retrieve a paginated list of all partnership orders, including key details such as order status, total price, and created date. Use this endpoint to power order history views or internal reconciliation tools.
+### 6. Get the transfer auth code
 
-**Endpoint:** `GET /api/marketplace/orders`
+Retrieve the authorization code your buyer needs to move the domain to their registrar. It is usually ready within a few hours of the order; until then you get `AUTH_CODE_NOT_READY` (HTTP 409), so retry later.
 
-### 8. Get Order Details
+**Endpoint:** `POST /get-transfer-auth-code`
 
-Retrieve full details for a specific order, including purchased domain, buyer information as provided, pricing, payment status, and transfer information.
+### 7. Track orders
 
-**Endpoint:** `GET /api/marketplace/order-details`
+List your partnership orders, or fetch one with its transfer and payout details.
 
-## Quick Reference
+**Endpoints:** `GET /orders`, `GET /order-details`
 
-| Step | Action | Description |
-| ---- | ------ | ----------- |
-| 1 | Discover Domains | Search using AI semantic search or browse by keyword/category |
-| 2 | Get Domain Details | Retrieve pricing, category, and availability for a domain |
-| 3 | Hold Domain | Reserve a domain when added to cart or while verifying payment |
-| 4 | Unhold Domain | Release the hold if the customer decides not to buy |
-| 5 | Confirm Order | Finalize once funds are verified; secures the auth code for your buyer |
-| 6 | Get Transfer Auth Code | Retrieve the authorization code for domain transfer |
-| 7 | List Orders | Get a paginated list of all partnership orders |
-| 8 | Get Order Details | Retrieve full details for a specific order |
+## Quick reference
+
+| Step | Endpoint | Use it to |
+| ---- | -------- | --------- |
+| 1 | `GET /semantic-search`, `GET /partnership-search` | Find domains for your customers |
+| 1 | `GET /new-listings` | Pull a day's newly listed domains for your catalogue (today by default, up to 30 days back) |
+| 2 | `GET /domain-data` | Check the live price and status of one domain |
+| 3 | `POST /hold-domain` | Reserve a domain while you take payment (up to 5 days) |
+| 4 | `POST /unhold-domain` | Release your hold if the customer doesn't buy |
+| 5 | `POST /confirm-order` | Create the order once payment is collected |
+| 6 | `POST /get-transfer-auth-code` | Get the auth code for your buyer |
+| 7 | `GET /orders`, `GET /order-details` | Track orders, transfers and payouts |
