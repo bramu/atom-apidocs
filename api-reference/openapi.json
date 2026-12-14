@@ -1666,7 +1666,7 @@
     },
     "/partnership-search": {
       "get": {
-        "description": "Browse and search available domains in the Atom marketplace. Results are premium, partner-eligible listings (Premium or Plus, nameservers verified, fixed price of $500 or more). Filter by keyword, category, TLD, price, length or listing date, choose a sort order, and paginate through results.\n\n**Sorting** (`sort`):\n- *(omitted)*: **Best match**, the default. Results are ordered by relevance to `query`, then by Atom's ranking. With an empty `query` this is Atom's ranking.\n- `newest`: most recently approved listings first.\n\nAny other `sort` value is ignored and the default is used. On page 1, an exact match for the typed name (and the same name on other extensions) is listed first, whichever sort is used.\n\nEach result includes `instant_transfer` and `exclusive` flags; `status` and `selling_price` are read live when the response is built.",
+        "description": "Browse and search available domains in the Atom marketplace. Results are premium, partner-eligible listings (Premium or Plus, nameservers verified, fixed price of $500 or more). Filter by keyword, category, TLD, price, length or listing date, choose a sort order, and paginate through results.\n\n**Sorting** (`sort`):\n- *(omitted)*: **Best match**, the default. Results are ordered by relevance to `query`, then by Atom's ranking. With an empty `query` this is Atom's ranking.\n- `newest`: most recently approved listings first.\n\nAny other `sort` value is ignored and the default is used. On page 1, an exact match for the typed name (and the same name on other extensions) is listed first, whichever sort is used.\n\nEach result includes `instant_transfer` and `exclusive` flags; `status` and `selling_price` are read live when the response is built.\n\nFilter by the response flags with `instant_transfer`, `exclusive` and (accounts with live availability only) `hold`. Each takes `true` or `false`.",
         "parameters": [
           {
             "name": "api_token",
@@ -1791,6 +1791,33 @@
                 "1"
               ]
             }
+          },
+          {
+            "name": "instant_transfer",
+            "in": "query",
+            "description": "`true` returns only domains already registered at Atom, which can be handed over immediately after purchase. `false` returns only the others.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "exclusive",
+            "in": "query",
+            "description": "`true` returns only Atom-exclusive inventory: Premium listings whose nameservers point to Atom. `false` excludes it.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "hold",
+            "in": "query",
+            "description": "Available only to accounts with live availability (others get `INVALID_PARAMETER` for `hold=true`). `true` returns only listings currently on hold. It works with `query`, `tlds`, the price filters, `length`, `instant_transfer` and `exclusive`, but not `category` or `new_today`. `false` excludes listings on hold.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -1824,6 +1851,26 @@
                       "exclusive": true
                     }
                   ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: `INVALID_PARAMETER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "INVALID_PARAMETER": {
+                    "summary": "INVALID_PARAMETER",
+                    "value": {
+                      "success": false,
+                      "error_code": "INVALID_PARAMETER",
+                      "message": "exclusive must be true or false."
+                    }
+                  }
                 }
               }
             }
