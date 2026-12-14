@@ -12,7 +12,7 @@ title: Partnership API Guide
 
 The Partnership APIs let you sell Atom's premium domains on your own platform. Your customers search and browse Atom inventory on your site, you hold a domain while you take payment, then you confirm the order and receive the transfer auth code for your buyer.
 
-Every domain the Partnership APIs return is partner-eligible: a Premium or Plus listing, with ownership verified, at a fixed price of **$500 or more**.
+Partnership Search and Domain Data return only partner-eligible domains: a Premium or Plus listing, with ownership verified, at a fixed price of **$500 or more**. Semantic Search and New Listings can also return other listings (for example Make Offer or under $500), so check a domain with Domain Data before you hold it or take payment.
 
 ## Before you start
 
@@ -76,7 +76,7 @@ Each Partnership Search result includes two flags you can show your customers:
 
 | Field | Meaning |
 | ----- | ------- |
-| `instant_transfer` | `true` when the domain is already at Atom and is delivered right after purchase, with no registrar transfer. |
+| `instant_transfer` | `true` when the domain is already registered at Atom, so it can be handed over immediately after purchase. `false` means it's at another registrar and the handover takes longer. |
 | `exclusive` | `true` for Atom-exclusive inventory: a Premium listing whose nameservers point at Atom. |
 
 ### 2. Get domain details
@@ -87,7 +87,7 @@ Fetch the current price and status of one domain, by name or ID. Call this right
 
 ### 3. Hold the domain
 
-Reserve the domain when your customer adds it to their cart or while you take payment. Nobody else can buy it while you hold it.
+Reserve the domain when your customer adds it to their cart or while you take payment. While you hold it, no one else can place a hold on it, and other partners see it as on hold in Domain Data.
 
 - Holds are released automatically after **5 days**.
 - Only one buyer can hold a domain. If someone else already holds it you get `DOMAIN_ON_HOLD`.

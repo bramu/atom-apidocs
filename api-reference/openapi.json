@@ -1983,7 +1983,7 @@
                     "value": {
                       "success": false,
                       "error_code": "MISSING_PARAMETER",
-                      "message": "domain_id is required."
+                      "message": "domain_name is required."
                     }
                   },
                   "INVALID_PARAMETER": {
@@ -1991,7 +1991,7 @@
                     "value": {
                       "success": false,
                       "error_code": "INVALID_PARAMETER",
-                      "message": "listing_type must be 'Curated' or 'All'."
+                      "message": "domain_name must contain only ASCII characters."
                     }
                   }
                 }
@@ -2039,7 +2039,7 @@
             }
           },
           "404": {
-            "description": "Not found: `DOMAIN_NOT_FOUND`",
+            "description": "Not found: `DOMAIN_NOT_FOUND` (missing, sold, or not available through the Partnership API)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2051,7 +2051,7 @@
                     "value": {
                       "success": false,
                       "error_code": "DOMAIN_NOT_FOUND",
-                      "message": "Domain not found."
+                      "message": "Domain not found or not available through the Partnership API."
                     }
                   }
                 }
@@ -2059,7 +2059,7 @@
             }
           },
           "409": {
-            "description": "Conflict: `DOMAIN_ON_HOLD`, `DOMAIN_NOT_AVAILABLE`",
+            "description": "Conflict: `DOMAIN_ON_HOLD`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2072,34 +2072,6 @@
                       "success": false,
                       "error_code": "DOMAIN_ON_HOLD",
                       "message": "This domain is on hold by another buyer."
-                    }
-                  },
-                  "DOMAIN_NOT_AVAILABLE": {
-                    "summary": "DOMAIN_NOT_AVAILABLE",
-                    "value": {
-                      "success": false,
-                      "error_code": "DOMAIN_NOT_AVAILABLE",
-                      "message": "This domain is not available for sale."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable: `DOMAIN_NOT_ELIGIBLE`",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PartnerErrorResponse"
-                },
-                "examples": {
-                  "DOMAIN_NOT_ELIGIBLE": {
-                    "summary": "DOMAIN_NOT_ELIGIBLE",
-                    "value": {
-                      "success": false,
-                      "error_code": "DOMAIN_NOT_ELIGIBLE",
-                      "message": "This domain is not available through the Partnership API."
                     }
                   }
                 }
@@ -2152,7 +2124,7 @@
     },
     "/hold-domain": {
       "post": {
-        "description": "Reserve a domain when a customer adds it to their cart or while you verify payment. The hold stops anyone else from buying the domain while you process the transaction.\n\nHolds are released automatically after 5 days (120 hours). Release a hold early with `/unhold-domain` if the customer doesn't go ahead.",
+        "description": "Reserve a domain when a customer adds it to their cart or while you verify payment. While you hold it, no one else can place a hold on it, and other partners see it as on hold (`DOMAIN_ON_HOLD`) in `/domain-data`.\n\nHolds are released automatically after 5 days (120 hours). Release a hold early with `/unhold-domain` if the customer doesn't go ahead.",
         "parameters": [
           {
             "name": "api_token",
@@ -2290,7 +2262,8 @@
                     "value": {
                       "success": false,
                       "error_code": "DOMAIN_ON_HOLD",
-                      "message": "This domain is on hold by another buyer."
+                      "message": "This domain is on hold by another buyer.",
+                      "held_by_you": false
                     }
                   },
                   "DOMAIN_NOT_AVAILABLE": {
@@ -2318,7 +2291,7 @@
                     "value": {
                       "success": false,
                       "error_code": "DOMAIN_NOT_ELIGIBLE",
-                      "message": "This domain is not available through the Partnership API."
+                      "message": "Domain ownership is not verified yet."
                     }
                   }
                 }
@@ -2371,7 +2344,7 @@
     },
     "/confirm-order": {
       "post": {
-        "description": "Confirm the purchase once payment has been collected and funds are verified. This finalizes the transaction and secures the transfer authorization code for your buyer.\n\n**Price rules**\n- The domain's current sale price (the `selling_price` from `/domain-data`, with any active discount already taken off) must be at least $500, or the order is rejected.\n- Without `payment_amount`, the order is created at the current sale price.\n- With `payment_amount`, it must be **equal to or higher than** the current sale price. Any amount below it, even by $1, is rejected with `Sale Price should be min of $<sale price>`. There is no upper limit.\n- An accepted `payment_amount` becomes the order's sale price.\n- The sale price is checked when you call this endpoint. If a discount has ended since you fetched the domain, the minimum is the new, higher price; call `/domain-data` first to confirm it.\n\nRejected requests return `success: false` with a `message`.",
+        "description": "Confirm the purchase once payment has been collected and funds are verified. This finalizes the transaction and secures the transfer authorization code for your buyer.\n\n**Price rules**\n- The domain's current sale price (the `selling_price` from `/domain-data`, with any active discount already taken off) must be at least $500, or the order is rejected with `DOMAIN_NOT_ELIGIBLE`.\n- Without `payment_amount`, the order is created at the current sale price.\n- With `payment_amount`, it must be **equal to or higher than** the current sale price. Any amount below it, even by $1, is rejected with `PAYMENT_AMOUNT_TOO_LOW` (HTTP 422), and `min_payment_amount` gives the lowest amount accepted. There is no upper limit.\n- An accepted `payment_amount` becomes the order's sale price.\n- The sale price is checked when you call this endpoint. If a discount has ended since you fetched the domain, the minimum is the new, higher price; call `/domain-data` first to confirm it.\n\nRejected requests return the standard error response: an HTTP error status with `success: false`, `error_code` and `message`. See the Errors guide.",
         "parameters": [
           {
             "name": "api_token",
@@ -2403,7 +2376,7 @@
           {
             "name": "payment_amount",
             "in": "query",
-            "description": "Amount in whole USD to book the order at. Optional; defaults to the domain's current sale price. Must be equal to or higher than the current sale price, or the order is rejected. No upper limit. Decimals are truncated (999.99 is read as 999).",
+            "description": "Amount in whole USD to book the order at. Optional; defaults to the domain's current sale price. Must be equal to or higher than the current sale price, or the order is rejected. No upper limit. Decimals are truncated (999.99 is read as 999); an amount between 0 and 1 is rejected as `INVALID_PARAMETER`. Send 0 or omit it to use the current sale price.",
             "required": false,
             "schema": {
               "type": "integer"
@@ -2488,7 +2461,7 @@
                     "value": {
                       "success": false,
                       "error_code": "INVALID_PARAMETER",
-                      "message": "listing_type must be 'Curated' or 'All'."
+                      "message": "payment_amount must be a positive whole number of US dollars."
                     }
                   }
                 }
@@ -2588,7 +2561,7 @@
                     "value": {
                       "success": false,
                       "error_code": "DOMAIN_NOT_ELIGIBLE",
-                      "message": "This domain is not available through the Partnership API."
+                      "message": "This domain is not listed at a fixed price."
                     }
                   },
                   "PAYMENT_AMOUNT_TOO_LOW": {
@@ -2925,7 +2898,7 @@
                     "value": {
                       "success": false,
                       "error_code": "MISSING_PARAMETER",
-                      "message": "domain_id is required."
+                      "message": "domain_id or domain_name is required."
                     }
                   }
                 }
@@ -2993,7 +2966,7 @@
                     "value": {
                       "success": false,
                       "error_code": "ORDER_NOT_FOUND",
-                      "message": "Order not found."
+                      "message": "You have no order for this domain."
                     }
                   }
                 }
@@ -3780,7 +3753,7 @@
             }
           },
           "400": {
-            "description": "Bad request: `MISSING_PARAMETER`",
+            "description": "Bad request: `MISSING_PARAMETER`, `INVALID_PARAMETER`",
             "content": {
               "application/json": {
                 "schema": {
@@ -3792,7 +3765,15 @@
                     "value": {
                       "success": false,
                       "error_code": "MISSING_PARAMETER",
-                      "message": "domain_id is required."
+                      "message": "order_id is required."
+                    }
+                  },
+                  "INVALID_PARAMETER": {
+                    "summary": "INVALID_PARAMETER",
+                    "value": {
+                      "success": false,
+                      "error_code": "INVALID_PARAMETER",
+                      "message": "order_id must be a positive integer."
                     }
                   }
                 }
@@ -4083,7 +4064,7 @@
               "instant_transfer": {
                 "type": "boolean",
                 "example": true,
-                "description": "`true` when the domain is already registered at Atom and is delivered to the buyer instantly after purchase, with no registrar transfer. `false` means a standard transfer from the current registrar."
+                "description": "`true` when the domain is already registered at Atom (Active, not in Atom Vault), so it can be handed over immediately after purchase. `false` means the domain is at another registrar and the handover takes longer."
               },
               "exclusive": {
                 "type": "boolean",
@@ -4128,7 +4109,7 @@
               "instant_transfer": {
                 "type": "boolean",
                 "example": true,
-                "description": "`true` when the domain is already registered at Atom and is delivered to the buyer instantly after purchase, with no registrar transfer. `false` means a standard transfer from the current registrar."
+                "description": "`true` when the domain is already registered at Atom (Active, not in Atom Vault), so it can be handed over immediately after purchase. `false` means the domain is at another registrar and the handover takes longer."
               },
               "exclusive": {
                 "type": "boolean",
