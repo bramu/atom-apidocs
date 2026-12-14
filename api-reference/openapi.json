@@ -1666,7 +1666,7 @@
     },
     "/partnership-search": {
       "get": {
-        "description": "Browse and search available domains in the Atom marketplace. Results are premium, partner-eligible listings (Premium or Plus, nameservers verified, fixed price of $500 or more). Filter by keyword, category, TLD, price, length or listing date, choose a sort order, and paginate through results.\n\n**Sorting** (`sort`):\n- *(omitted)*: **Best match**, the default. Results are ordered by relevance to `query`, then by Atom's ranking. With an empty `query` this is Atom's ranking.\n- `newest`: most recently approved listings first.\n\nAny other `sort` value is ignored and the default is used. On page 1, an exact match for the typed name (and the same name on other extensions) is listed first, whichever sort is used.\n\nEach result includes `instant_transfer` and `exclusive` flags; `status` and `selling_price` are read live when the response is built.\n\nFilter by the response flags with `instant_transfer`, `exclusive` and (accounts with live availability only) `hold`. Each takes `true` or `false`.",
+        "description": "Browse and search available domains in the Atom marketplace. Results are premium, partner-eligible listings (Premium or Plus, nameservers verified, fixed price of $500 or more). Filter by keyword, category, TLD, price, length or listing date, choose a sort order, and paginate through results.\n\n**Sorting** (`sort`):\n- *(omitted)*: **Best match**, the default. Results are ordered by relevance to `query`, then by Atom's ranking. With an empty `query` this is Atom's ranking.\n- `newest`: most recently approved listings first.\n\nAny other `sort` value is ignored and the default is used. On page 1, an exact match for the typed name (and the same name on other extensions) is listed first, whichever sort is used.\n\nEach result includes `instant_transfer` and `exclusive` flags; `status` and `selling_price` are read live when the response is built.\n\nFilter by the response flags with `instant_transfer`, `exclusive` and (accounts with live availability only) `hold`, and by the 60-day transfer lock with `locked`. Each takes `true` or `false`.",
         "parameters": [
           {
             "name": "api_token",
@@ -1814,6 +1814,15 @@
             "name": "hold",
             "in": "query",
             "description": "Available only to accounts with live availability (others get `INVALID_PARAMETER` for `hold=true`). `true` returns only listings currently on hold. It works with `query`, `tlds`, the price filters, `length`, `instant_transfer` and `exclusive`, but not `category` or `new_today`. `false` excludes listings on hold.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "locked",
+            "in": "query",
+            "description": "`true` returns only domains still in their 60-day transfer lock at Atom: a recent registration or transfer means they can't be moved to another registrar until the lock ends. `false` excludes them.",
             "required": false,
             "schema": {
               "type": "boolean"

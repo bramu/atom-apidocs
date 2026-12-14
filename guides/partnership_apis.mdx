@@ -79,7 +79,7 @@ Each Partnership Search result includes two flags you can show your customers:
 | `instant_transfer` | `true` when the domain is already registered at Atom, so it can be handed over immediately after purchase. `false` means it's at another registrar and the handover takes longer. |
 | `exclusive` | `true` for Atom-exclusive inventory: a Premium listing whose nameservers point at Atom. |
 
-You can also filter Partnership Search by these flags: add `instant_transfer=true` or `exclusive=true` (or `false`) to the request. Accounts with live availability can also filter by `hold`. The [inventory feed](https://public.atom.com/public/feeds/partner.csv) carries `instant_transfer` and `exclusive` columns too, plus a `hold` column that is always `0`, because the feed lists only domains for sale when it is built. Check holds through the API.
+You can also filter Partnership Search by these flags: add `instant_transfer=true` or `exclusive=true` (or `false`) to the request. Accounts with live availability can also filter by `hold`. Use `locked=false` to leave out domains still in their 60-day transfer lock, which a buyer can't move to another registrar until it ends. The [inventory feed](https://public.atom.com/public/feeds/partner.csv) carries `instant_transfer` and `exclusive` columns too, plus a `hold` column that is always `0`, because the feed lists only domains for sale when it is built. Check holds through the API.
 
 ### 2. Get domain details
 
