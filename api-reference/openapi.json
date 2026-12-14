@@ -3141,7 +3141,7 @@
     },
     "/semantic-search": {
       "get": {
-        "description": "Discover domains using natural language queries. Describe what you're looking for \u2014 such as 'names for a healthcare startup' or 'short brandable tech names' \u2014 and get back the most relevant matches from Atom's marketplace using advanced AI-powered semantic search.",
+        "description": "Discover domains using natural language queries. Describe what you're looking for \u2014 such as 'names for a healthcare startup' or 'short brandable tech names' \u2014 and get back the most relevant matches from Atom's marketplace using advanced AI-powered semantic search.\n\nSemantic search has a daily request limit; going over it returns `RATE_LIMITED` with `daily_limit` and `used_today`.",
         "parameters": [
           {
             "name": "api_token",
@@ -3232,6 +3232,108 @@
                       }
                     }
                   ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: `MISSING_PARAMETER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "MISSING_PARAMETER": {
+                    "summary": "MISSING_PARAMETER",
+                    "value": {
+                      "success": false,
+                      "error_code": "MISSING_PARAMETER",
+                      "message": "query is required."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized: `INVALID_CREDENTIALS`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "INVALID_CREDENTIALS": {
+                    "summary": "INVALID_CREDENTIALS",
+                    "value": {
+                      "success": false,
+                      "error_code": "INVALID_CREDENTIALS",
+                      "message": "Invalid api_token or user_id."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden: `PARTNER_ACCESS_REQUIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "PARTNER_ACCESS_REQUIRED": {
+                    "summary": "PARTNER_ACCESS_REQUIRED",
+                    "value": {
+                      "success": false,
+                      "error_code": "PARTNER_ACCESS_REQUIRED",
+                      "message": "This API key does not have Semantic Search access."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests: `RATE_LIMITED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "RATE_LIMITED",
+                    "value": {
+                      "success": false,
+                      "error_code": "RATE_LIMITED",
+                      "message": "Daily rate limit exceeded. You have used 50 of 50 daily semantic search requests.",
+                      "daily_limit": 50,
+                      "used_today": 50
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR",
+                    "value": {
+                      "success": false,
+                      "error_code": "INTERNAL_ERROR",
+                      "message": "An unexpected error occurred. Please retry."
+                    }
+                  }
                 }
               }
             }
@@ -5155,6 +5257,16 @@
             "type": "boolean",
             "description": "DOMAIN_ON_HOLD from /hold-domain only: true if the existing hold is yours.",
             "example": false
+          },
+          "daily_limit": {
+            "type": "integer",
+            "description": "RATE_LIMITED from /semantic-search only: your daily request limit.",
+            "example": 50
+          },
+          "used_today": {
+            "type": "integer",
+            "description": "RATE_LIMITED from /semantic-search only: requests used today.",
+            "example": 50
           }
         }
       }

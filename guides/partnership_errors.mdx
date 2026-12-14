@@ -24,10 +24,10 @@ Every Partnership API error returns an HTTP status code and a JSON body in the s
 
 | HTTP | `error_code` | Returned by | What it means | What to do |
 | ---- | ------------ | ----------- | ------------- | ---------- |
-| 400 | `MISSING_PARAMETER` | Any endpoint with required parameters | A required parameter (such as `domain_id`, `domain_name` or `order_id`) is missing. | Add the parameter named in `message`. |
+| 400 | `MISSING_PARAMETER` | Any endpoint with required parameters | A required parameter (such as `domain_id`, `domain_name`, `order_id`, or `query` for `/semantic-search`) is missing. | Add the parameter named in `message`. |
 | 400 | `INVALID_PARAMETER` | `/domain-data`, `/confirm-order`, `/new-listings` | A parameter has an invalid value, for example a non-numeric `payment_amount`. | Fix the value described in `message`. |
 | 401 | `INVALID_CREDENTIALS` | All | `api_token` or `user_id` is missing or wrong. | Check both values on the API Access page. |
-| 403 | `PARTNER_ACCESS_REQUIRED` | All | The key is valid but doesn't have Partnership API access. | Request Partnership API access from the API Access page. |
+| 403 | `PARTNER_ACCESS_REQUIRED` | All | The key is valid but doesn't have access to this API (Partnership API, or Semantic Search for `/semantic-search`). | Request access from the API Access page. |
 | 403 | `HOLD_NOT_OWNED` | `/unhold-domain` | The domain is on hold, but not by your account. | Only release holds you placed. |
 | 404 | `DOMAIN_NOT_FOUND` | `/domain-data`, `/hold-domain`, `/unhold-domain`, `/confirm-order`, `/get-transfer-auth-code` | No domain matches the ID or name. | Check the domain ID or name. |
 | 404 | `ORDER_NOT_FOUND` | `/order-details`, `/get-transfer-auth-code` | No order with this ID (or for this domain) belongs to your account. | Check the order ID, or confirm the order first. |
@@ -38,7 +38,7 @@ Every Partnership API error returns an HTTP status code and a JSON body in the s
 | 409 | `AUTH_CODE_NOT_READY` | `/get-transfer-auth-code` | The order exists but the auth code isn't ready yet. | Retry later; it is usually ready within a few hours. |
 | 422 | `DOMAIN_NOT_ELIGIBLE` | `/domain-data`, `/hold-domain`, `/confirm-order` | The domain exists but can't be sold through the Partnership API: not a Premium or Plus listing, ownership not verified, not at a fixed price, or priced under $500 (`/confirm-order` adds `sale_price`). | Don't offer this domain. |
 | 422 | `PAYMENT_AMOUNT_TOO_LOW` | `/confirm-order` | `payment_amount` is below the domain's current sale price. `min_payment_amount` is the lowest amount accepted. | Send at least `min_payment_amount`, or omit `payment_amount`. |
-| 429 | `RATE_LIMITED` | All | You went over your per-minute request limit. `retry_after` (and the `Retry-After` header) gives the seconds to wait. | Wait `retry_after` seconds, then retry. Use `/new-listings` for bulk catalogue pulls. |
+| 429 | `RATE_LIMITED` | All | You went over your request limit. Most endpoints use a per-minute limit and include `retry_after` (and a `Retry-After` header). `/semantic-search` uses a daily limit and includes `daily_limit` and `used_today` instead. | Wait `retry_after` seconds, or until the next day for `/semantic-search`, then retry. Use `/new-listings` for bulk catalogue pulls. |
 | 500 | `ORDER_FAILED` | `/confirm-order` | The order could not be created. Atom is notified automatically. | Don't retry blindly; contact Atom support with the domain and time. |
 | 500 | `INTERNAL_ERROR` | All | Something went wrong on Atom's side. | Retry with backoff; contact support if it continues. |
 
