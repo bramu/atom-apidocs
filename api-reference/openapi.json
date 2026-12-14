@@ -1827,6 +1827,87 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized: `INVALID_CREDENTIALS`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "INVALID_CREDENTIALS": {
+                    "summary": "INVALID_CREDENTIALS",
+                    "value": {
+                      "success": false,
+                      "error_code": "INVALID_CREDENTIALS",
+                      "message": "Invalid api_token or user_id."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden: `PARTNER_ACCESS_REQUIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "PARTNER_ACCESS_REQUIRED": {
+                    "summary": "PARTNER_ACCESS_REQUIRED",
+                    "value": {
+                      "success": false,
+                      "error_code": "PARTNER_ACCESS_REQUIRED",
+                      "message": "This API key does not have Partnership API access."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests: `RATE_LIMITED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "RATE_LIMITED",
+                    "value": {
+                      "success": false,
+                      "error_code": "RATE_LIMITED",
+                      "message": "Rate limit exceeded: 600 requests per minute. Retry in 12s. For bulk catalogue data use /api/marketplace/new-listings rather than per-domain lookups.",
+                      "retry_after": 12
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR",
+                    "value": {
+                      "success": false,
+                      "error_code": "INTERNAL_ERROR",
+                      "message": "An unexpected error occurred. Please retry."
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -1856,7 +1937,7 @@
           {
             "name": "domain_name",
             "in": "query",
-            "description": "Domain name (e.g., example.com) or domain ID",
+            "description": "Domain name (e.g., example.com) or numeric domain ID.",
             "required": true,
             "schema": {
               "type": "string"
@@ -1888,13 +1969,190 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad request: `MISSING_PARAMETER`, `INVALID_PARAMETER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "MISSING_PARAMETER": {
+                    "summary": "MISSING_PARAMETER",
+                    "value": {
+                      "success": false,
+                      "error_code": "MISSING_PARAMETER",
+                      "message": "domain_id is required."
+                    }
+                  },
+                  "INVALID_PARAMETER": {
+                    "summary": "INVALID_PARAMETER",
+                    "value": {
+                      "success": false,
+                      "error_code": "INVALID_PARAMETER",
+                      "message": "listing_type must be 'Curated' or 'All'."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized: `INVALID_CREDENTIALS`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "INVALID_CREDENTIALS": {
+                    "summary": "INVALID_CREDENTIALS",
+                    "value": {
+                      "success": false,
+                      "error_code": "INVALID_CREDENTIALS",
+                      "message": "Invalid api_token or user_id."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden: `PARTNER_ACCESS_REQUIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "PARTNER_ACCESS_REQUIRED": {
+                    "summary": "PARTNER_ACCESS_REQUIRED",
+                    "value": {
+                      "success": false,
+                      "error_code": "PARTNER_ACCESS_REQUIRED",
+                      "message": "This API key does not have Partnership API access."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: `DOMAIN_NOT_FOUND`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "DOMAIN_NOT_FOUND": {
+                    "summary": "DOMAIN_NOT_FOUND",
+                    "value": {
+                      "success": false,
+                      "error_code": "DOMAIN_NOT_FOUND",
+                      "message": "Domain not found."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: `DOMAIN_ON_HOLD`, `DOMAIN_NOT_AVAILABLE`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "DOMAIN_ON_HOLD": {
+                    "summary": "DOMAIN_ON_HOLD",
+                    "value": {
+                      "success": false,
+                      "error_code": "DOMAIN_ON_HOLD",
+                      "message": "This domain is on hold by another buyer."
+                    }
+                  },
+                  "DOMAIN_NOT_AVAILABLE": {
+                    "summary": "DOMAIN_NOT_AVAILABLE",
+                    "value": {
+                      "success": false,
+                      "error_code": "DOMAIN_NOT_AVAILABLE",
+                      "message": "This domain is not available for sale."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable: `DOMAIN_NOT_ELIGIBLE`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "DOMAIN_NOT_ELIGIBLE": {
+                    "summary": "DOMAIN_NOT_ELIGIBLE",
+                    "value": {
+                      "success": false,
+                      "error_code": "DOMAIN_NOT_ELIGIBLE",
+                      "message": "This domain is not available through the Partnership API."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests: `RATE_LIMITED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "RATE_LIMITED",
+                    "value": {
+                      "success": false,
+                      "error_code": "RATE_LIMITED",
+                      "message": "Rate limit exceeded: 600 requests per minute. Retry in 12s. For bulk catalogue data use /api/marketplace/new-listings rather than per-domain lookups.",
+                      "retry_after": 12
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR",
+                    "value": {
+                      "success": false,
+                      "error_code": "INTERNAL_ERROR",
+                      "message": "An unexpected error occurred. Please retry."
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
     },
     "/hold-domain": {
       "post": {
-        "description": "Reserve a domain when a customer adds it to their cart or while you verify payment. The hold prevents the domain from being purchased by another buyer while you process the transaction.",
+        "description": "Reserve a domain when a customer adds it to their cart or while you verify payment. The hold stops anyone else from buying the domain while you process the transaction.\n\nHolds are released automatically after 5 days (120 hours). Release a hold early with `/unhold-domain` if the customer doesn't go ahead.",
         "parameters": [
           {
             "name": "api_token",
@@ -1935,6 +2193,175 @@
                 "example": {
                   "success": true,
                   "message": "Domain successfully added to Onhold"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: `MISSING_PARAMETER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "MISSING_PARAMETER": {
+                    "summary": "MISSING_PARAMETER",
+                    "value": {
+                      "success": false,
+                      "error_code": "MISSING_PARAMETER",
+                      "message": "domain_id is required."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized: `INVALID_CREDENTIALS`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "INVALID_CREDENTIALS": {
+                    "summary": "INVALID_CREDENTIALS",
+                    "value": {
+                      "success": false,
+                      "error_code": "INVALID_CREDENTIALS",
+                      "message": "Invalid api_token or user_id."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden: `PARTNER_ACCESS_REQUIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "PARTNER_ACCESS_REQUIRED": {
+                    "summary": "PARTNER_ACCESS_REQUIRED",
+                    "value": {
+                      "success": false,
+                      "error_code": "PARTNER_ACCESS_REQUIRED",
+                      "message": "This API key does not have Partnership API access."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: `DOMAIN_NOT_FOUND`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "DOMAIN_NOT_FOUND": {
+                    "summary": "DOMAIN_NOT_FOUND",
+                    "value": {
+                      "success": false,
+                      "error_code": "DOMAIN_NOT_FOUND",
+                      "message": "Domain not found."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: `DOMAIN_ON_HOLD`, `DOMAIN_NOT_AVAILABLE`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "DOMAIN_ON_HOLD": {
+                    "summary": "DOMAIN_ON_HOLD",
+                    "value": {
+                      "success": false,
+                      "error_code": "DOMAIN_ON_HOLD",
+                      "message": "This domain is on hold by another buyer."
+                    }
+                  },
+                  "DOMAIN_NOT_AVAILABLE": {
+                    "summary": "DOMAIN_NOT_AVAILABLE",
+                    "value": {
+                      "success": false,
+                      "error_code": "DOMAIN_NOT_AVAILABLE",
+                      "message": "This domain is not available for sale."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable: `DOMAIN_NOT_ELIGIBLE`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "DOMAIN_NOT_ELIGIBLE": {
+                    "summary": "DOMAIN_NOT_ELIGIBLE",
+                    "value": {
+                      "success": false,
+                      "error_code": "DOMAIN_NOT_ELIGIBLE",
+                      "message": "This domain is not available through the Partnership API."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests: `RATE_LIMITED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "RATE_LIMITED",
+                    "value": {
+                      "success": false,
+                      "error_code": "RATE_LIMITED",
+                      "message": "Rate limit exceeded: 600 requests per minute. Retry in 12s. For bulk catalogue data use /api/marketplace/new-listings rather than per-domain lookups.",
+                      "retry_after": 12
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR",
+                    "value": {
+                      "success": false,
+                      "error_code": "INTERNAL_ERROR",
+                      "message": "An unexpected error occurred. Please retry."
+                    }
+                  }
                 }
               }
             }
@@ -2039,13 +2466,199 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad request: `MISSING_PARAMETER`, `INVALID_PARAMETER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "MISSING_PARAMETER": {
+                    "summary": "MISSING_PARAMETER",
+                    "value": {
+                      "success": false,
+                      "error_code": "MISSING_PARAMETER",
+                      "message": "domain_id is required."
+                    }
+                  },
+                  "INVALID_PARAMETER": {
+                    "summary": "INVALID_PARAMETER",
+                    "value": {
+                      "success": false,
+                      "error_code": "INVALID_PARAMETER",
+                      "message": "listing_type must be 'Curated' or 'All'."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized: `INVALID_CREDENTIALS`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "INVALID_CREDENTIALS": {
+                    "summary": "INVALID_CREDENTIALS",
+                    "value": {
+                      "success": false,
+                      "error_code": "INVALID_CREDENTIALS",
+                      "message": "Invalid api_token or user_id."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden: `PARTNER_ACCESS_REQUIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "PARTNER_ACCESS_REQUIRED": {
+                    "summary": "PARTNER_ACCESS_REQUIRED",
+                    "value": {
+                      "success": false,
+                      "error_code": "PARTNER_ACCESS_REQUIRED",
+                      "message": "This API key does not have Partnership API access."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: `DOMAIN_NOT_FOUND`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "DOMAIN_NOT_FOUND": {
+                    "summary": "DOMAIN_NOT_FOUND",
+                    "value": {
+                      "success": false,
+                      "error_code": "DOMAIN_NOT_FOUND",
+                      "message": "Domain not found."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: `DOMAIN_NOT_AVAILABLE`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "DOMAIN_NOT_AVAILABLE": {
+                    "summary": "DOMAIN_NOT_AVAILABLE",
+                    "value": {
+                      "success": false,
+                      "error_code": "DOMAIN_NOT_AVAILABLE",
+                      "message": "This domain is not available for sale."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable: `DOMAIN_NOT_ELIGIBLE`, `PAYMENT_AMOUNT_TOO_LOW`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "DOMAIN_NOT_ELIGIBLE": {
+                    "summary": "DOMAIN_NOT_ELIGIBLE",
+                    "value": {
+                      "success": false,
+                      "error_code": "DOMAIN_NOT_ELIGIBLE",
+                      "message": "This domain is not available through the Partnership API."
+                    }
+                  },
+                  "PAYMENT_AMOUNT_TOO_LOW": {
+                    "summary": "PAYMENT_AMOUNT_TOO_LOW",
+                    "value": {
+                      "success": false,
+                      "error_code": "PAYMENT_AMOUNT_TOO_LOW",
+                      "message": "payment_amount must be at least $9995, the domain's current sale price.",
+                      "min_payment_amount": 9995
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests: `RATE_LIMITED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "RATE_LIMITED",
+                    "value": {
+                      "success": false,
+                      "error_code": "RATE_LIMITED",
+                      "message": "Rate limit exceeded: 600 requests per minute. Retry in 12s. For bulk catalogue data use /api/marketplace/new-listings rather than per-domain lookups.",
+                      "retry_after": 12
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error: `ORDER_FAILED`, `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "ORDER_FAILED": {
+                    "summary": "ORDER_FAILED",
+                    "value": {
+                      "success": false,
+                      "error_code": "ORDER_FAILED",
+                      "message": "The order could not be created. Atom has been notified."
+                    }
+                  },
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR",
+                    "value": {
+                      "success": false,
+                      "error_code": "INTERNAL_ERROR",
+                      "message": "An unexpected error occurred. Please retry."
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
     },
     "/unhold-domain": {
       "post": {
-        "description": "Release a previously reserved domain back to the marketplace. Use this if the customer decides not to proceed with the purchase.",
+        "description": "Release a domain you put on hold, returning it to the marketplace. Use this if the customer decides not to buy.\n\nYou can only release holds placed by your own account; anything else returns `HOLD_NOT_OWNED`.",
         "parameters": [
           {
             "name": "api_token",
@@ -2089,13 +2702,162 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad request: `MISSING_PARAMETER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "MISSING_PARAMETER": {
+                    "summary": "MISSING_PARAMETER",
+                    "value": {
+                      "success": false,
+                      "error_code": "MISSING_PARAMETER",
+                      "message": "domain_id is required."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized: `INVALID_CREDENTIALS`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "INVALID_CREDENTIALS": {
+                    "summary": "INVALID_CREDENTIALS",
+                    "value": {
+                      "success": false,
+                      "error_code": "INVALID_CREDENTIALS",
+                      "message": "Invalid api_token or user_id."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden: `HOLD_NOT_OWNED`, `PARTNER_ACCESS_REQUIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "HOLD_NOT_OWNED": {
+                    "summary": "HOLD_NOT_OWNED",
+                    "value": {
+                      "success": false,
+                      "error_code": "HOLD_NOT_OWNED",
+                      "message": "This hold was not placed by your account."
+                    }
+                  },
+                  "PARTNER_ACCESS_REQUIRED": {
+                    "summary": "PARTNER_ACCESS_REQUIRED",
+                    "value": {
+                      "success": false,
+                      "error_code": "PARTNER_ACCESS_REQUIRED",
+                      "message": "This API key does not have Partnership API access."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: `DOMAIN_NOT_FOUND`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "DOMAIN_NOT_FOUND": {
+                    "summary": "DOMAIN_NOT_FOUND",
+                    "value": {
+                      "success": false,
+                      "error_code": "DOMAIN_NOT_FOUND",
+                      "message": "Domain not found."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: `DOMAIN_NOT_HELD`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "DOMAIN_NOT_HELD": {
+                    "summary": "DOMAIN_NOT_HELD",
+                    "value": {
+                      "success": false,
+                      "error_code": "DOMAIN_NOT_HELD",
+                      "message": "This domain is not on hold."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests: `RATE_LIMITED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "RATE_LIMITED",
+                    "value": {
+                      "success": false,
+                      "error_code": "RATE_LIMITED",
+                      "message": "Rate limit exceeded: 600 requests per minute. Retry in 12s. For bulk catalogue data use /api/marketplace/new-listings rather than per-domain lookups.",
+                      "retry_after": 12
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR",
+                    "value": {
+                      "success": false,
+                      "error_code": "INTERNAL_ERROR",
+                      "message": "An unexpected error occurred. Please retry."
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
     },
     "/get-transfer-auth-code": {
       "post": {
-        "description": "Retrieve the authorization code needed to transfer a purchased domain to the buyer's registrar of choice.",
+        "description": "Retrieve the authorization code needed to transfer a purchased domain to the buyer's registrar of choice.\n\nThe code is usually ready within a few hours of the order. Until then the call returns `AUTH_CODE_NOT_READY` (HTTP 409); retry later.",
         "parameters": [
           {
             "name": "api_token",
@@ -2118,8 +2880,8 @@
           {
             "name": "domain_id",
             "in": "query",
-            "description": "The domain's unique identifier",
-            "required": true,
+            "description": "The domain's unique identifier. Send `domain_id` or `domain_name`.",
+            "required": false,
             "schema": {
               "type": "integer"
             }
@@ -2127,7 +2889,7 @@
           {
             "name": "domain_name",
             "in": "query",
-            "description": "Domain name (e.g., example.com)",
+            "description": "Domain name (e.g., example.com). Used when `domain_id` isn't sent.",
             "required": false,
             "schema": {
               "type": "string"
@@ -2146,6 +2908,155 @@
                   "success": true,
                   "message": "Successfully fetched auth code",
                   "auth_code": "AUTH-CODE-123"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: `MISSING_PARAMETER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "MISSING_PARAMETER": {
+                    "summary": "MISSING_PARAMETER",
+                    "value": {
+                      "success": false,
+                      "error_code": "MISSING_PARAMETER",
+                      "message": "domain_id is required."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized: `INVALID_CREDENTIALS`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "INVALID_CREDENTIALS": {
+                    "summary": "INVALID_CREDENTIALS",
+                    "value": {
+                      "success": false,
+                      "error_code": "INVALID_CREDENTIALS",
+                      "message": "Invalid api_token or user_id."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden: `PARTNER_ACCESS_REQUIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "PARTNER_ACCESS_REQUIRED": {
+                    "summary": "PARTNER_ACCESS_REQUIRED",
+                    "value": {
+                      "success": false,
+                      "error_code": "PARTNER_ACCESS_REQUIRED",
+                      "message": "This API key does not have Partnership API access."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: `DOMAIN_NOT_FOUND`, `ORDER_NOT_FOUND`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "DOMAIN_NOT_FOUND": {
+                    "summary": "DOMAIN_NOT_FOUND",
+                    "value": {
+                      "success": false,
+                      "error_code": "DOMAIN_NOT_FOUND",
+                      "message": "Domain not found."
+                    }
+                  },
+                  "ORDER_NOT_FOUND": {
+                    "summary": "ORDER_NOT_FOUND",
+                    "value": {
+                      "success": false,
+                      "error_code": "ORDER_NOT_FOUND",
+                      "message": "Order not found."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: `AUTH_CODE_NOT_READY`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "AUTH_CODE_NOT_READY": {
+                    "summary": "AUTH_CODE_NOT_READY",
+                    "value": {
+                      "success": false,
+                      "error_code": "AUTH_CODE_NOT_READY",
+                      "message": "The transfer auth code is not available yet. Retry later; it is usually ready within a few hours of the order."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests: `RATE_LIMITED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "RATE_LIMITED",
+                    "value": {
+                      "success": false,
+                      "error_code": "RATE_LIMITED",
+                      "message": "Rate limit exceeded: 600 requests per minute. Retry in 12s. For bulk catalogue data use /api/marketplace/new-listings rather than per-domain lookups.",
+                      "retry_after": 12
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR",
+                    "value": {
+                      "success": false,
+                      "error_code": "INTERNAL_ERROR",
+                      "message": "An unexpected error occurred. Please retry."
+                    }
+                  }
                 }
               }
             }
@@ -2330,7 +3241,7 @@
     },
     "/new-listings": {
       "get": {
-        "description": "Retrieve domains that were newly listed on the Atom marketplace on a specific date. Use this to stay up to date with fresh inventory and highlight new arrivals.",
+        "description": "Retrieve domains newly approved on the Atom marketplace today (US Central time). Use this for bulk catalogue updates instead of calling `/domain-data` per domain.",
         "parameters": [
           {
             "name": "api_token",
@@ -2348,17 +3259,6 @@
             "required": true,
             "schema": {
               "type": "integer"
-            }
-          },
-          {
-            "name": "date",
-            "in": "query",
-            "description": "Date in YYYY-MM-DD format to get listings for Example: 2025-07-21",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "date",
-              "example": "2025-07-21"
             }
           },
           {
@@ -2396,9 +3296,111 @@
                       "word1": "bright",
                       "word2": "ly",
                       "word3": null,
-                      "type_of_name": "One Word"
+                      "type_of_name": "One Word",
+                      "is_five_letter": 0
                     }
                   ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: `INVALID_PARAMETER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "INVALID_PARAMETER": {
+                    "summary": "INVALID_PARAMETER",
+                    "value": {
+                      "success": false,
+                      "error_code": "INVALID_PARAMETER",
+                      "message": "listing_type must be 'Curated' or 'All'."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized: `INVALID_CREDENTIALS`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "INVALID_CREDENTIALS": {
+                    "summary": "INVALID_CREDENTIALS",
+                    "value": {
+                      "success": false,
+                      "error_code": "INVALID_CREDENTIALS",
+                      "message": "Invalid api_token or user_id."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden: `PARTNER_ACCESS_REQUIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "PARTNER_ACCESS_REQUIRED": {
+                    "summary": "PARTNER_ACCESS_REQUIRED",
+                    "value": {
+                      "success": false,
+                      "error_code": "PARTNER_ACCESS_REQUIRED",
+                      "message": "This API key does not have Partnership API access."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests: `RATE_LIMITED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "RATE_LIMITED",
+                    "value": {
+                      "success": false,
+                      "error_code": "RATE_LIMITED",
+                      "message": "Rate limit exceeded: 600 requests per minute. Retry in 12s. For bulk catalogue data use /api/marketplace/new-listings rather than per-domain lookups.",
+                      "retry_after": 12
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR",
+                    "value": {
+                      "success": false,
+                      "error_code": "INTERNAL_ERROR",
+                      "message": "An unexpected error occurred. Please retry."
+                    }
+                  }
                 }
               }
             }
@@ -2504,6 +3506,87 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized: `INVALID_CREDENTIALS`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "INVALID_CREDENTIALS": {
+                    "summary": "INVALID_CREDENTIALS",
+                    "value": {
+                      "success": false,
+                      "error_code": "INVALID_CREDENTIALS",
+                      "message": "Invalid api_token or user_id."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden: `PARTNER_ACCESS_REQUIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "PARTNER_ACCESS_REQUIRED": {
+                    "summary": "PARTNER_ACCESS_REQUIRED",
+                    "value": {
+                      "success": false,
+                      "error_code": "PARTNER_ACCESS_REQUIRED",
+                      "message": "This API key does not have Partnership API access."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests: `RATE_LIMITED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "RATE_LIMITED",
+                    "value": {
+                      "success": false,
+                      "error_code": "RATE_LIMITED",
+                      "message": "Rate limit exceeded: 600 requests per minute. Retry in 12s. For bulk catalogue data use /api/marketplace/new-listings rather than per-domain lookups.",
+                      "retry_after": 12
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR",
+                    "value": {
+                      "success": false,
+                      "error_code": "INTERNAL_ERROR",
+                      "message": "An unexpected error occurred. Please retry."
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -2588,6 +3671,127 @@
                     },
                     "partner_meta": {
                       "user_id": 1001
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: `MISSING_PARAMETER`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "MISSING_PARAMETER": {
+                    "summary": "MISSING_PARAMETER",
+                    "value": {
+                      "success": false,
+                      "error_code": "MISSING_PARAMETER",
+                      "message": "domain_id is required."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized: `INVALID_CREDENTIALS`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "INVALID_CREDENTIALS": {
+                    "summary": "INVALID_CREDENTIALS",
+                    "value": {
+                      "success": false,
+                      "error_code": "INVALID_CREDENTIALS",
+                      "message": "Invalid api_token or user_id."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden: `PARTNER_ACCESS_REQUIRED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "PARTNER_ACCESS_REQUIRED": {
+                    "summary": "PARTNER_ACCESS_REQUIRED",
+                    "value": {
+                      "success": false,
+                      "error_code": "PARTNER_ACCESS_REQUIRED",
+                      "message": "This API key does not have Partnership API access."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: `ORDER_NOT_FOUND`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "ORDER_NOT_FOUND": {
+                    "summary": "ORDER_NOT_FOUND",
+                    "value": {
+                      "success": false,
+                      "error_code": "ORDER_NOT_FOUND",
+                      "message": "Order not found."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests: `RATE_LIMITED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "RATE_LIMITED",
+                    "value": {
+                      "success": false,
+                      "error_code": "RATE_LIMITED",
+                      "message": "Rate limit exceeded: 600 requests per minute. Retry in 12s. For bulk catalogue data use /api/marketplace/new-listings rather than per-domain lookups.",
+                      "retry_after": 12
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error: `INTERNAL_ERROR`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerErrorResponse"
+                },
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR",
+                    "value": {
+                      "success": false,
+                      "error_code": "INTERNAL_ERROR",
+                      "message": "An unexpected error occurred. Please retry."
                     }
                   }
                 }
@@ -3887,6 +5091,70 @@
             "items": {
               "$ref": "#/components/schemas/GradeDomainResultItem"
             }
+          }
+        }
+      },
+      "PartnerErrorResponse": {
+        "type": "object",
+        "description": "Every Partnership API error has this shape, with an HTTP status matching error_code. See the Errors guide for the full list.",
+        "required": [
+          "success",
+          "error_code",
+          "message"
+        ],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": false
+          },
+          "error_code": {
+            "type": "string",
+            "enum": [
+              "INVALID_CREDENTIALS",
+              "PARTNER_ACCESS_REQUIRED",
+              "RATE_LIMITED",
+              "MISSING_PARAMETER",
+              "INVALID_PARAMETER",
+              "DOMAIN_NOT_FOUND",
+              "DOMAIN_NOT_ELIGIBLE",
+              "DOMAIN_ON_HOLD",
+              "DOMAIN_NOT_AVAILABLE",
+              "DOMAIN_NOT_HELD",
+              "HOLD_NOT_OWNED",
+              "PAYMENT_AMOUNT_TOO_LOW",
+              "ORDER_NOT_FOUND",
+              "ORDER_FAILED",
+              "AUTH_CODE_NOT_READY",
+              "ENDPOINT_NOT_FOUND",
+              "INTERNAL_ERROR"
+            ],
+            "example": "DOMAIN_NOT_FOUND",
+            "description": "Stable, machine-readable code. Branch on this, not on message."
+          },
+          "message": {
+            "type": "string",
+            "example": "Domain not found.",
+            "description": "Human-readable explanation. Wording may change."
+          },
+          "retry_after": {
+            "type": "integer",
+            "description": "RATE_LIMITED only: seconds until you can retry.",
+            "example": 12
+          },
+          "min_payment_amount": {
+            "type": "integer",
+            "description": "PAYMENT_AMOUNT_TOO_LOW only: the lowest payment_amount accepted (the current sale price).",
+            "example": 9995
+          },
+          "sale_price": {
+            "type": "integer",
+            "description": "DOMAIN_NOT_ELIGIBLE from /confirm-order only, when the sale price is under $500.",
+            "example": 450
+          },
+          "held_by_you": {
+            "type": "boolean",
+            "description": "DOMAIN_ON_HOLD from /hold-domain only: true if the existing hold is yours.",
+            "example": false
           }
         }
       }
