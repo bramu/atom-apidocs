@@ -1666,7 +1666,7 @@
     },
     "/partnership-search": {
       "get": {
-        "description": "Browse and search available domains in the Atom marketplace. Filter by keyword, paginate through results, and discover premium domain names ready for purchase.",
+        "description": "Browse and search available domains in the Atom marketplace. Results are premium, partner-eligible listings (Premium or Plus, nameservers verified, fixed price of $500 or more). Filter by keyword, category, TLD, price, length or listing date, choose a sort order, and paginate through results.\n\n**Sorting** (`sort`):\n- *(omitted)*: **Best match**, the default. Results are ordered by relevance to `query`, then by Atom's ranking. With an empty `query` this is Atom's ranking.\n- `newest`: most recently approved listings first.\n\nAny other `sort` value is ignored and the default is used. On page 1, an exact match for the typed name (and the same name on other extensions) is listed first, whichever sort is used.\n\nEach result includes `instant_transfer` and `exclusive` flags; `status` and `selling_price` are read live when the response is built.",
         "parameters": [
           {
             "name": "api_token",
@@ -1699,7 +1699,7 @@
           {
             "name": "page",
             "in": "query",
-            "description": "Page number",
+            "description": "Page number, starting at 1.",
             "required": false,
             "schema": {
               "type": "integer"
@@ -1708,10 +1708,88 @@
           {
             "name": "page_size",
             "in": "query",
-            "description": "Page size",
+            "description": "Results per page. Default 20, maximum 100.",
             "required": false,
             "schema": {
               "type": "integer"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sort order. Omit for best match (default). `newest` lists the most recently approved domains first.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "newest"
+              ]
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "description": "Category filter. Comma-separated parent category names or IDs, e.g. `Technology,Health`. Also accepted as `categories`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tlds",
+            "in": "query",
+            "description": "TLD filter. Comma-separated extensions, with or without the dot, e.g. `com,io,ai`. Also accepted as `tld`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "price",
+            "in": "query",
+            "description": "Price range filter. One of `Below $2000`, `From $2K to $5K`, `From $5K to $10K`, `From $10K to $50K`, `Greater Than $50K`, or a numeric range such as `2000-5000`. Also accepted as `price_range`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "min_price",
+            "in": "query",
+            "description": "Minimum selling price in USD.",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "max_price",
+            "in": "query",
+            "description": "Maximum selling price in USD.",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "length",
+            "in": "query",
+            "description": "Name length filter (the part before the TLD). Comma-separated: `3` to `7` (also `5l`, `5 letters`), or `short`, `medium`, `long`. Also accepted as `letters`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "new_today",
+            "in": "query",
+            "description": "Set to `1` to return only domains approved today (US Central time).",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
             }
           }
         ],
@@ -1739,7 +1817,11 @@
                       "description": "A bright, memorable brandable domain.",
                       "logo_image": "https://www.atom.com/logo/brightly.png",
                       "purchase_url": "https://www.atom.com/name/brightly.com/rm/42",
-                      "image_url": "https://www.atom.com/logo/brightly.png"
+                      "image_url": "https://www.atom.com/logo/brightly.png",
+                      "listing_type": "Premium",
+                      "is_five_letter": 0,
+                      "instant_transfer": true,
+                      "exclusive": true
                     }
                   ]
                 }
@@ -1751,7 +1833,7 @@
     },
     "/domain-data": {
       "get": {
-        "description": "Retrieve detailed information about a specific domain, including pricing, category, availability status, and listing details.",
+        "description": "Retrieve detailed information about a specific domain, including pricing, category, availability status, listing details, and the `instant_transfer` and `exclusive` flags.",
         "parameters": [
           {
             "name": "api_token",
@@ -1799,7 +1881,10 @@
                   "discount": 3000,
                   "description": "A bright, memorable brandable domain.",
                   "logo_image": "https://www.atom.com/logo/brightly.png",
-                  "exp_commission": 450
+                  "exp_commission": 450,
+                  "listing_type": "Premium",
+                  "instant_transfer": true,
+                  "exclusive": true
                 }
               }
             }
@@ -1859,7 +1944,7 @@
     },
     "/confirm-order": {
       "post": {
-        "description": "Confirm the purchase once payment has been collected and funds are verified. This finalizes the transaction and secures the transfer authorization code for your buyer.",
+        "description": "Confirm the purchase once payment has been collected and funds are verified. This finalizes the transaction and secures the transfer authorization code for your buyer.\n\n**Price rules**\n- The domain's current sale price (the `selling_price` from `/domain-data`, with any active discount already taken off) must be at least $500, or the order is rejected.\n- Without `payment_amount`, the order is created at the current sale price.\n- With `payment_amount`, it must be **equal to or higher than** the current sale price. Any amount below it, even by $1, is rejected with `Sale Price should be min of $<sale price>`. There is no upper limit.\n- An accepted `payment_amount` becomes the order's sale price.\n- The sale price is checked when you call this endpoint. If a discount has ended since you fetched the domain, the minimum is the new, higher price; call `/domain-data` first to confirm it.\n\nRejected requests return `success: false` with a `message`.",
         "parameters": [
           {
             "name": "api_token",
@@ -1891,7 +1976,7 @@
           {
             "name": "payment_amount",
             "in": "query",
-            "description": "Custom payment amount if different from the listed selling price",
+            "description": "Amount in whole USD to book the order at. Optional; defaults to the domain's current sale price. Must be equal to or higher than the current sale price, or the order is rejected. No upper limit. Decimals are truncated (999.99 is read as 999).",
             "required": false,
             "schema": {
               "type": "integer"
@@ -2679,6 +2764,25 @@
                 "type": "string",
                 "nullable": true,
                 "example": "https://www.atom.com/logo/brightly.png"
+              },
+              "is_five_letter": {
+                "type": "integer",
+                "enum": [
+                  0,
+                  1
+                ],
+                "example": 0,
+                "description": "`1` when the name before the TLD is exactly 5 characters."
+              },
+              "instant_transfer": {
+                "type": "boolean",
+                "example": true,
+                "description": "`true` when the domain is already registered at Atom and is delivered to the buyer instantly after purchase, with no registrar transfer. `false` means a standard transfer from the current registrar."
+              },
+              "exclusive": {
+                "type": "boolean",
+                "example": true,
+                "description": "`true` for Atom-exclusive inventory: a Premium listing whose nameservers are pointed at Atom."
               }
             }
           }
@@ -2715,6 +2819,16 @@
           {
             "type": "object",
             "properties": {
+              "instant_transfer": {
+                "type": "boolean",
+                "example": true,
+                "description": "`true` when the domain is already registered at Atom and is delivered to the buyer instantly after purchase, with no registrar transfer. `false` means a standard transfer from the current registrar."
+              },
+              "exclusive": {
+                "type": "boolean",
+                "example": true,
+                "description": "`true` for Atom-exclusive inventory: a Premium listing whose nameservers are pointed at Atom."
+              },
               "exp_commission": {
                 "type": "integer",
                 "description": "Expected partner commission when available",
