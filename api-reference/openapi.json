@@ -3316,7 +3316,7 @@
     },
     "/new-listings": {
       "get": {
-        "description": "Retrieve domains newly approved on the Atom marketplace today (US Central time). Use this for bulk catalogue updates instead of calling `/domain-data` per domain.",
+        "description": "Retrieve partner-eligible domains newly approved on the Atom marketplace on one day (US Central time). Results are the same inventory as Partnership Search: Premium or Plus listings, ownership verified, at a fixed price of $500 or more.\n\nDefaults to today. Pass `date` to fetch an earlier day, up to 30 days back, for example to catch up after a missed sync. Use this for bulk catalogue updates instead of calling `/domain-data` per domain.",
         "parameters": [
           {
             "name": "api_token",
@@ -3337,9 +3337,20 @@
             }
           },
           {
+            "name": "date",
+            "in": "query",
+            "description": "Approval date in YYYY-MM-DD format (US Central time). Optional; defaults to today. Must be within the last 30 days.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-12-14"
+            }
+          },
+          {
             "name": "listing_type",
             "in": "query",
-            "description": "Filter by listing type. \u2018Curated\u2019 returns only Atom-curated premium domains. \u2018All\u2019 returns all newly listed domains. Default: All",
+            "description": "Filter by listing type. `Curated` returns only Atom-curated premium domains. `All` also includes Plus seller listings. Default: `All`.",
             "schema": {
               "type": "string",
               "enum": [
@@ -3361,18 +3372,24 @@
                 "example": {
                   "success": true,
                   "total_records": 1,
-                  "date": "2025-07-21",
+                  "date": "2026-12-14",
                   "listing_type_filter": "All",
                   "data": [
                     {
+                      "id": 12345,
                       "domain_name": "brightly.com",
+                      "price": 9995,
                       "selling_price": "$9,995",
                       "listing_type": "Curated",
                       "word1": "bright",
                       "word2": "ly",
                       "word3": null,
                       "type_of_name": "One Word",
-                      "is_five_letter": 0
+                      "is_five_letter": 0,
+                      "purchase_url": "https://www.atom.com/name/brightly.com/rm/42",
+                      "image_url": "https://www.atom.com/logo/brightly.png",
+                      "instant_transfer": true,
+                      "exclusive": true
                     }
                   ]
                 }
@@ -3392,7 +3409,7 @@
                     "value": {
                       "success": false,
                       "error_code": "INVALID_PARAMETER",
-                      "message": "listing_type must be 'Curated' or 'All'."
+                      "message": "date must be between 2026-11-14 and 2026-12-14 (the last 30 days, US Central time)."
                     }
                   }
                 }
@@ -4388,12 +4405,22 @@
       "NewListingDomain": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "integer",
+            "example": 12345
+          },
           "domain_name": {
             "type": "string",
             "example": "brightly.com"
           },
+          "price": {
+            "type": "integer",
+            "description": "Current sale price in USD, with any active discount taken off.",
+            "example": 9995
+          },
           "selling_price": {
             "type": "string",
+            "description": "The same price as display text. Kept for existing integrations; use `price`.",
             "example": "$9,995"
           },
           "listing_type": {
@@ -4402,7 +4429,8 @@
               "Curated",
               "Standard"
             ],
-            "example": "Curated"
+            "example": "Curated",
+            "description": "`Curated` for Atom-curated premium listings, `Standard` for Plus seller listings."
           },
           "word1": {
             "type": "string",
@@ -4422,6 +4450,34 @@
             "type": "string",
             "nullable": true,
             "example": "One Word"
+          },
+          "is_five_letter": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "example": 0,
+            "description": "`1` when the name before the TLD is exactly 5 characters."
+          },
+          "purchase_url": {
+            "type": "string",
+            "example": "https://www.atom.com/name/brightly.com/rm/42"
+          },
+          "image_url": {
+            "type": "string",
+            "nullable": true,
+            "example": "https://www.atom.com/logo/brightly.png"
+          },
+          "instant_transfer": {
+            "type": "boolean",
+            "example": true,
+            "description": "`true` when the domain is already registered at Atom (Active, not in Atom Vault), so it can be handed over immediately after purchase. `false` means the domain is at another registrar and the handover takes longer."
+          },
+          "exclusive": {
+            "type": "boolean",
+            "example": true,
+            "description": "`true` for Atom-exclusive inventory: a Premium listing whose nameservers are pointed at Atom."
           }
         }
       },
@@ -4438,7 +4494,7 @@
           },
           "date": {
             "type": "string",
-            "example": "2025-07-21"
+            "example": "2026-12-14"
           },
           "listing_type_filter": {
             "type": "string",

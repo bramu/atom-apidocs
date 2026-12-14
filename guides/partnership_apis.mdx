@@ -12,7 +12,7 @@ title: Partnership API Guide
 
 The Partnership APIs let you sell Atom's premium domains on your own platform. Your customers search and browse Atom inventory on your site, you hold a domain while you take payment, then you confirm the order and receive the transfer auth code for your buyer.
 
-Partnership Search and Domain Data return only partner-eligible domains: a Premium or Plus listing, with ownership verified, at a fixed price of **$500 or more**. Semantic Search and New Listings can also return other listings (for example Make Offer or under $500), so check a domain with Domain Data before you hold it or take payment.
+Partnership Search, New Listings and Domain Data return only partner-eligible domains: a Premium or Plus listing, with ownership verified, at a fixed price of **$500 or more**. Semantic Search can also return other listings (for example Make Offer or under $500), so check a domain with Domain Data before you hold it or take payment.
 
 ## Before you start
 
@@ -41,7 +41,7 @@ curl "https://www.atom.com/api/marketplace/domain-data?api_token=YOUR_API_KEY&us
 
 Your account may have a per-minute request limit, shown on the API Access page. Successful responses then include `X-RateLimit-Limit` and `X-RateLimit-Remaining` headers. Going over the limit returns HTTP 429 with error code `RATE_LIMITED`, a `Retry-After` header and a `retry_after` field (seconds). Wait that long before retrying.
 
-To keep your catalogue in sync, use [New Listings](/api-reference/parnership_apis/new_listings) once a day rather than calling Domain Data for every domain.
+To keep your catalogue in sync, use [New Listings](/api-reference/parnership_apis/new_listings) once a day rather than calling Domain Data for every domain. If you miss a day, pass `date` to fetch it (up to 30 days back).
 
 ### Responses and errors
 
@@ -127,7 +127,7 @@ List your partnership orders, or fetch one with its transfer and payout details.
 | Step | Endpoint | Use it to |
 | ---- | -------- | --------- |
 | 1 | `GET /semantic-search`, `GET /partnership-search` | Find domains for your customers |
-| 1 | `GET /new-listings` | Pull today's newly listed domains for your catalogue |
+| 1 | `GET /new-listings` | Pull a day's newly listed domains for your catalogue (today by default, up to 30 days back) |
 | 2 | `GET /domain-data` | Check the live price and status of one domain |
 | 3 | `POST /hold-domain` | Reserve a domain while you take payment (up to 5 days) |
 | 4 | `POST /unhold-domain` | Release your hold if the customer doesn't buy |
