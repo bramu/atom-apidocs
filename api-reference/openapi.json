@@ -1813,7 +1813,7 @@
           {
             "name": "hold",
             "in": "query",
-            "description": "Available only to accounts with live availability (others get `INVALID_PARAMETER` for `hold=true`). `true` returns only listings currently on hold. It works with `query`, `tlds`, the price filters, `length`, `instant_transfer` and `exclusive`, but not `category` or `new_today`. `false` excludes listings on hold.",
+            "description": "Available only to accounts with live availability (others get `INVALID_PARAMETER` for `hold=true`). `true` returns only listings currently on hold. It works with `query`, `tlds`, the price filters, `length`, `instant_transfer`, `exclusive` and `locked`, but not `category` or `new_today`. `false` excludes listings on hold.",
             "required": false,
             "schema": {
               "type": "boolean"
