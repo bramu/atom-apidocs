@@ -144,6 +144,8 @@
               "api-reference/seller_apis/assign_primary_category",
               "api-reference/seller_apis/update_description",
               "api-reference/seller_apis/all_sales",
+              "api-reference/seller_apis/order_status",
+              "api-reference/seller_apis/submit_auth_code",
               "api-reference/seller_apis/syndication_authorized_domains",
               "api-reference/seller_apis/boost_domain",
               "api-reference/seller_apis/domain_analytics",

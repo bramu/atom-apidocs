@@ -687,6 +687,168 @@
         }
       }
     },
+    "/order-status": {
+      "get": {
+        "summary": "Get order status",
+        "description": "Look up the latest marketplace order for a domain by `domain_name`. The domain must be listed under this seller, or have been sold by this seller. The response uses the same sale fields as `/all-sales`, plus `order_id`, `order_status`, `listing_status`, `transfer_option`, and `auth_code_submitted`.",
+        "parameters": [
+          {
+            "name": "api_token",
+            "in": "query",
+            "description": "Your API key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "query",
+            "description": "Your Atom user ID",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "domain_name",
+            "in": "query",
+            "description": "Domain name to look up",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderStatusRecord"
+                },
+                "example": {
+                  "Domain Name": "brightly.com",
+                  "sales_type": "Premium",
+                  "sale_date": "Mar 09, 2026 10:15:22",
+                  "sale_amount": 9995,
+                  "sale_amount_net": 8495.75,
+                  "sale_terms": "Outright",
+                  "transfer_status": "Awaiting For AuthCode",
+                  "added_on": "Jan 12, 2025 08:00:00",
+                  "order_id": 98765,
+                  "order_status": "Payment Verified",
+                  "listing_status": "Purchased",
+                  "transfer_option": "option2",
+                  "auth_code_submitted": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid credentials, domain is not listed or sold by this seller, or the domain has no order yet",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "wrong_domain": {
+                    "value": {
+                      "message": "Wrong Domain name in the request"
+                    }
+                  },
+                  "no_order": {
+                    "value": {
+                      "message": "No order found for this domain",
+                      "domain_name": "brightly.com",
+                      "listing_status": "Seller Approved"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/submit-auth-code": {
+      "post": {
+        "summary": "Submit auth code",
+        "description": "After a domain is sold and payment is verified, submit or update the domain EPP/auth code. Pass `domain_name` and `transfer_auth_code` (aliases: `auth_code`, `epp_code`). The order must belong to this seller and be in `Payment Verified` status. Use this when the buyer chose a transfer to another registrar (`option2`).",
+        "parameters": [
+          {
+            "name": "api_token",
+            "in": "query",
+            "description": "Your API key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "query",
+            "description": "Your Atom user ID",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "domain_name",
+            "in": "query",
+            "description": "Sold domain name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "transfer_auth_code",
+            "in": "query",
+            "description": "EPP / transfer auth code. Max 45 characters, no spaces. You can also send `auth_code` or `epp_code`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Auth code saved",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": true,
+                  "message": "Auth code submitted",
+                  "order_id": 98765,
+                  "domain_name": "brightly.com"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid credentials, domain/order not found for this seller, payment not verified, or invalid auth code",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "not_verified": {
+                    "value": {
+                      "message": "The buyer's payment has not been verified yet."
+                    }
+                  },
+                  "invalid_code": {
+                    "value": {
+                      "success": false,
+                      "message": "Invalid Auth Code"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/syndication-authorized-domains": {
       "get": {
         "description": "Retrieve domains from your portfolio that are authorized for syndication and listing on external marketplaces and partner platforms.",
@@ -4771,6 +4933,63 @@
           "added_on": {
             "type": "string",
             "example": "Jan 12, 2025 08:00:00"
+          }
+        }
+      },
+      "OrderStatusRecord": {
+        "type": "object",
+        "properties": {
+          "Domain Name": {
+            "type": "string",
+            "example": "brightly.com"
+          },
+          "sales_type": {
+            "type": "string",
+            "example": "Premium"
+          },
+          "sale_date": {
+            "type": "string",
+            "example": "Mar 09, 2026 10:15:22"
+          },
+          "sale_amount": {
+            "type": "number",
+            "example": 9995
+          },
+          "sale_amount_net": {
+            "type": "number",
+            "example": 8495.75
+          },
+          "sale_terms": {
+            "type": "string",
+            "example": "Outright"
+          },
+          "transfer_status": {
+            "type": "string",
+            "example": "Awaiting For AuthCode"
+          },
+          "added_on": {
+            "type": "string",
+            "example": "Jan 12, 2025 08:00:00"
+          },
+          "order_id": {
+            "type": "integer",
+            "example": 98765
+          },
+          "order_status": {
+            "type": "string",
+            "example": "Payment Verified"
+          },
+          "listing_status": {
+            "type": "string",
+            "example": "Purchased"
+          },
+          "transfer_option": {
+            "type": "string",
+            "example": "option2"
+          },
+          "auth_code_submitted": {
+            "type": "boolean",
+            "example": false
           }
         }
       },
