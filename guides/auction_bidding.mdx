@@ -1,0 +1,90 @@
+---
+title: Placing bids
+description: How maximum bids, retries and bidding rules work in the Auctions API.
+---
+
+<Warning>Bids are real and binding, and can't be withdrawn.</Warning>
+
+## Place a bid
+
+```bash
+curl -X POST https://www.atom.com/api/auctions/v1/lots/12345/bids \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "X-Atom-User-Id: YOUR_USER_ID" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: lot12345-attempt-1" \
+  -d '{"amount": 500, "expected_current_bid": 300}'
+```
+
+| Field | Required | Description |
+| ----- | -------- | ----------- |
+| `amount` | Yes | The most you will pay, in whole US dollars. |
+| `expected_current_bid` | No | If the current bid is already above this, nothing is placed and you get `price_moved`. |
+
+### `amount` is your maximum
+
+We bid only what it takes to put you in the lead, then raise it for you when others bid, up to your maximum. Your maximum stays private.
+
+- `outcome` is `leading` when you're in front, or `outbid` when another bidder's maximum beat yours straight away. **Both mean your bid was accepted.**
+- While you lead, a new bid replaces your maximum. A lower amount lowers it.
+- If the reserve isn't met and your maximum is below it, your whole maximum becomes the current bid. If your maximum reaches the reserve, your bid goes up to the reserve.
+- A bid below the reserve can't win the auction.
+
+To stop bidding automatically, [cancel your maximum](/api-reference/auction_apis/cancel_max_bid). The bid you already lead with stays.
+
+### Bid steps
+
+Bids go up in set steps. The lowest amount accepted now is always `next_bid` on the lot, so you rarely need to work this out yourself.
+
+| Current bid | Step |
+| ----------- | ---- |
+| Under $100 | $5 |
+| $100 to $199 | $10 |
+| $200 to $499 | $25 |
+| $500 to $999 | $50 |
+| $1,000 and up | $100 |
+
+[List bid increments](/api-reference/auction_apis/bid_increments) returns the same steps. If an amount doesn't fit, you get `invalid_increment` with a `suggested_amount`.
+
+### Late bids
+
+A bid close to the end extends the auction, so everyone has time to respond. `ends_at` in the response is the new closing time. Don't rely on bidding in the last second: set your maximum early instead.
+
+## Retry safely
+
+`Idempotency-Key` is required on every bid: 8 to 100 characters, no spaces, and a new one for each new bid.
+
+- **If a request times out, send it again with the same key.** You get the first answer back with the header `Idempotency-Replayed: true`. The bid is never placed twice.
+- **To try again after a refusal, use a new key.** Refusals are stored too, so the old key returns the same refusal.
+- `idempotency_conflict` means the key was already used for a different bid.
+- `bid_in_progress` means the first request hasn't finished. If it keeps happening, check the lot before you bid with a new key.
+
+## Bid on several lots
+
+[Place up to 25 bids](/api-reference/auction_apis/place_bids) takes a list. Each bid needs its own `idempotency_key` and stands alone: one refusal doesn't undo the others. The response is 200 even if some are refused, so read `status` and `error` in each result.
+
+```json
+{
+  "bids": [
+    {"auction_id": 12345, "amount": 500, "idempotency_key": "lot12345-attempt-1"},
+    {"auction_id": 12346, "amount": 150, "idempotency_key": "lot12346-attempt-1"}
+  ]
+}
+```
+
+## Who can bid
+
+The same rules apply as on the website.
+
+| Rule | Error if not met |
+| ---- | ---------------- |
+| You have an auction profile and accepted the Auction Terms. | `auction_profile_required` |
+| Bidding is turned on for the key. | `bidding_not_enabled` |
+| Bids above $100 need at least $100 in your account balance until your first purchase on Atom. Some accounts always need it. | `min_balance_required` |
+| New accounts can bid in one live auction at a time, until their first purchase on Atom or until the account is 30 days old. | `active_auction_limit` |
+| You have no unpaid wins. You can still raise bids on auctions you've already joined. | `unpaid_win` |
+| You're not bidding on your own domain. | `own_domain` |
+
+## Pay for a win
+
+When you win, the `auction.won` event and [List wins to pay for](/api-reference/auction_apis/my_wins) give you the amount, `pay_by` and `pay_url`. Payment is completed on the website. Pay by `pay_by`: after that, the domain can be sold to someone else.

@@ -1,0 +1,112 @@
+---
+title: Events and webhooks
+description: Hear about changes to the auctions you bid on or watch.
+---
+
+You get events for every lot you bid on, on the website and app as well as through the API, and for lots you [watch](/api-reference/auction_apis/watch_lot). Read them from a feed, or have them sent to your server.
+
+## Event types
+
+| Type | When it's sent |
+| ---- | -------------- |
+| `auction.started` | A lot you watch opened. |
+| `auction.price_changed` | The current bid went up. |
+| `auction.leading` | You took the lead. |
+| `auction.outbid` | You lost the lead. |
+| `auction.extended` | A late bid moved the close. |
+| `auction.ending_soon` | The lot closes within 30 minutes. Sent again if it's extended. |
+| `auction.won` | You won. `data.win` has the payment link. |
+| `auction.lost` | The lot closed and you didn't win, including when the reserve wasn't met. |
+| `auction.closed` | A lot you only watched closed. |
+
+```json
+{
+  "id": 9182,
+  "type": "auction.outbid",
+  "created_at": "2026-12-22T16:32:49Z",
+  "data": {
+    "lot": {
+      "id": 12345,
+      "domain": "example.ai",
+      "status": "live",
+      "current_bid": 550,
+      "next_bid": 600,
+      "ends_at": "2026-12-27T19:00:00Z"
+    }
+  }
+}
+```
+
+The example is shortened: `data.lot` has the same fields as [Get one lot](/api-reference/auction_apis/get_lot).
+
+<Note>Changes are checked about every 15 seconds. Quick back-and-forth between checks arrives as one event with the latest state. In the last minutes of an auction, poll [lot statuses](/api-reference/auction_apis/lot_statuses) or set your maximum in advance.</Note>
+
+## Read the feed
+
+Call [Read your event feed](/api-reference/auction_apis/event_feed), keep the `next_cursor` you get, and send it as `after` next time. Events are kept for 30 days.
+
+## Receive webhooks
+
+```bash
+curl -X POST https://www.atom.com/api/auctions/v1/webhooks \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "X-Atom-User-Id: YOUR_USER_ID" \
+  -H "Content-Type: application/json" \
+  -d '{"url": "https://example.com/atom", "events": ["auction.outbid", "auction.won"]}'
+```
+
+Save the `secret` from the response. It's shown only then, and when you ask for a new one with `rotate_secret`. Send `"*"` as `events` to get everything. You can have up to 5 webhooks.
+
+Each delivery is a POST with these headers:
+
+| Header | Value |
+| ------ | ----- |
+| `X-Atom-Event` | The event type |
+| `X-Atom-Event-Id` | The event's `id` |
+| `X-Atom-Signature` | `t=<unix time>,v1=<signature>` |
+
+- **Answer with any 2xx status within 8 seconds.** Do slow work afterwards.
+- **Failed deliveries are retried** after 30 seconds, 2 minutes, 10 minutes, 1 hour, 4 hours and 12 hours. If deliveries keep failing, the webhook is disabled. Set its `status` to `active` to turn it back on.
+- **The same event can arrive twice, or out of order.** Use its `id` to ignore repeats.
+
+Use [Send a test event](/api-reference/auction_apis/test_webhook) to check your setup, and [List recent deliveries](/api-reference/auction_apis/webhook_deliveries) to see what your server answered.
+
+## Check the signature
+
+The signature is an HMAC-SHA256 of the time, a dot and the raw request body, using your webhook's secret. Check it before you trust a delivery.
+
+<CodeGroup>
+```php PHP
+$body = file_get_contents('php://input');
+$header = $_SERVER['HTTP_X_ATOM_SIGNATURE'] ?? '';
+if (!preg_match('/^t=(\d+),v1=([0-9a-f]{64})$/', $header, $m)
+    || abs(time() - (int) $m[1]) > 300
+    || !hash_equals(hash_hmac('sha256', $m[1] . '.' . $body, $secret), $m[2])) {
+    http_response_code(400);
+    exit;
+}
+```
+
+```python Python
+import hashlib, hmac, re, time
+
+def is_valid(secret: str, header: str, body: bytes) -> bool:
+    m = re.fullmatch(r"t=(\d+),v1=([0-9a-f]{64})", header or "")
+    if not m or abs(time.time() - int(m[1])) > 300:
+        return False
+    expected = hmac.new(secret.encode(), m[1].encode() + b"." + body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, m[2])
+```
+
+```javascript Node.js
+const crypto = require('crypto');
+
+// body is the raw request body, before any JSON parsing
+function isValid(secret, header, body) {
+  const m = /^t=(\d+),v1=([0-9a-f]{64})$/.exec(header || '');
+  if (!m || Math.abs(Date.now() / 1000 - Number(m[1])) > 300) return false;
+  const expected = crypto.createHmac('sha256', secret).update(m[1] + '.').update(body).digest('hex');
+  return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(m[2]));
+}
+```
+</CodeGroup>

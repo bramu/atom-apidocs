@@ -1,0 +1,3120 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Atom Auctions API",
+    "version": "1.0.0",
+    "description": "Find domain auctions, place and manage bids, and follow them with events and signed webhooks. Bids are real and binding. Early access: opened account by account.",
+    "contact": {
+      "email": "service@atom.com",
+      "url": "https://www.atom.com"
+    },
+    "termsOfService": "https://www.atom.com/terms"
+  },
+  "servers": [
+    {
+      "url": "https://www.atom.com/api/auctions/v1",
+      "description": "Production"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Lots",
+      "description": "Find auctions and read their state"
+    },
+    {
+      "name": "Bidding",
+      "description": "Check, place and cancel bids"
+    },
+    {
+      "name": "My auctions",
+      "description": "Your bids, wins, watchlist and limits"
+    },
+    {
+      "name": "Events and webhooks",
+      "description": "Hear about changes as they happen"
+    }
+  ],
+  "security": [
+    {
+      "auctionsKey": [],
+      "auctionsUserId": []
+    }
+  ],
+  "paths": {
+    "/lots": {
+      "get": {
+        "operationId": "listAuctionLots",
+        "tags": [
+          "Lots"
+        ],
+        "summary": "List lots",
+        "description": "Open lots by default, soonest to close first. Closed lots go back 90 days.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "open is live and upcoming together.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "live",
+                "upcoming",
+                "closed"
+              ],
+              "default": "open"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Text the domain name contains.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tld",
+            "in": "query",
+            "required": false,
+            "description": "Extension, for example com or ai.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "min_price",
+            "in": "query",
+            "required": false,
+            "description": "Lowest current bid.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "max_price",
+            "in": "query",
+            "required": false,
+            "description": "Highest current bid.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "min_bids",
+            "in": "query",
+            "required": false,
+            "description": "Fewest bids so far.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "event_id",
+            "in": "query",
+            "required": false,
+            "description": "Lots in one auction event.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "ending_within_minutes",
+            "in": "query",
+            "required": false,
+            "description": "Lots that close within this many minutes.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "reserve",
+            "in": "query",
+            "required": false,
+            "description": "Filter by reserve.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "any",
+                "none",
+                "none_or_met"
+              ],
+              "default": "any"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "Default: ending, or ended for closed lots.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ending",
+                "ended",
+                "price_asc",
+                "price_desc",
+                "bids",
+                "featured"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Page number.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "description": "Items per page.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AuctionLot"
+                      }
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "per_page": {
+                      "type": "integer"
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    },
+                    "server_time": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is malformed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The key or user id is wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This account or key may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. See Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/lots/status": {
+      "get": {
+        "operationId": "getAuctionLotStatuses",
+        "tags": [
+          "Lots"
+        ],
+        "summary": "Get up to 100 lots at once",
+        "description": "The cheapest way to follow many lots. Ids that do not exist are left out.",
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "required": true,
+            "description": "Auction ids separated by commas.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AuctionLot"
+                      }
+                    },
+                    "server_time": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is malformed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The key or user id is wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This account or key may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. See Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/lots/by-domain/{domain_name}": {
+      "get": {
+        "operationId": "getAuctionLotByDomain",
+        "tags": [
+          "Lots"
+        ],
+        "summary": "Get the latest auction for a domain",
+        "description": "Finds the lot when you know the name but not the auction id.",
+        "parameters": [
+          {
+            "name": "domain_name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "example.com"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "lot": {
+                      "$ref": "#/components/schemas/AuctionLot"
+                    },
+                    "server_time": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The key or user id is wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This account or key may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. See Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/lots/{auction_id}": {
+      "get": {
+        "operationId": "getAuctionLot",
+        "tags": [
+          "Lots"
+        ],
+        "summary": "Get one lot",
+        "description": "Price, closing time, reserve status and where you stand.",
+        "parameters": [
+          {
+            "name": "auction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "lot": {
+                      "$ref": "#/components/schemas/AuctionLot"
+                    },
+                    "server_time": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The key or user id is wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This account or key may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. See Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/lots/{auction_id}/bids": {
+      "get": {
+        "operationId": "listAuctionLotBids",
+        "tags": [
+          "Lots"
+        ],
+        "summary": "Bid history",
+        "description": "The latest 200 bids by screen name. Hidden a week after the lot is sold.",
+        "parameters": [
+          {
+            "name": "auction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "hidden": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AuctionBid"
+                      }
+                    },
+                    "server_time": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The key or user id is wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This account or key may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. See Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "placeAuctionBid",
+        "tags": [
+          "Bidding"
+        ],
+        "summary": "Place a bid",
+        "description": "A real, binding bid. outcome is outbid when another bidder's maximum beat yours at once. Retry a timeout with the same Idempotency-Key: the bid is never placed twice.",
+        "parameters": [
+          {
+            "name": "auction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "New for each bid, the same when you retry it. 8 to 100 characters, no spaces.",
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 100
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000000,
+                    "example": 250,
+                    "description": "The most you will pay, in whole US dollars. We bid only as much as needed to lead and keep the rest as your private maximum."
+                  },
+                  "expected_current_bid": {
+                    "type": "integer",
+                    "description": "Optional. Refuse the bid with price_moved if the current bid is already above this."
+                  }
+                },
+                "required": [
+                  "amount"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "outcome": {
+                      "type": "string",
+                      "enum": [
+                        "leading",
+                        "outbid"
+                      ]
+                    },
+                    "amount": {
+                      "type": "integer"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "lot": {
+                      "$ref": "#/components/schemas/AuctionLot"
+                    },
+                    "server_time": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is malformed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The key or user id is wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This account or key may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: price_moved, idempotency_conflict or bid_in_progress.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Refused. error.code says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. See Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/lots/{auction_id}/bids/preview": {
+      "post": {
+        "operationId": "previewAuctionBid",
+        "tags": [
+          "Bidding"
+        ],
+        "summary": "Check a bid without placing it",
+        "description": "Runs every check a real bid gets and changes nothing.",
+        "parameters": [
+          {
+            "name": "auction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "amount": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000000,
+                    "example": 250,
+                    "description": "The most you will pay, in whole US dollars. We bid only as much as needed to lead and keep the rest as your private maximum."
+                  }
+                },
+                "required": [
+                  "amount"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "would_accept": {
+                      "type": "boolean"
+                    },
+                    "reason": {
+                      "nullable": true,
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/AuctionErrorDetail"
+                        }
+                      ]
+                    },
+                    "amount": {
+                      "type": "integer"
+                    },
+                    "lot": {
+                      "$ref": "#/components/schemas/AuctionLot"
+                    },
+                    "server_time": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is malformed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The key or user id is wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This account or key may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. See Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/lots/{auction_id}/max-bid": {
+      "delete": {
+        "operationId": "cancelAuctionMaxBid",
+        "tags": [
+          "Bidding"
+        ],
+        "summary": "Cancel your maximum bid",
+        "description": "Stops automatic bidding for you. The bid you already lead with stays and is still binding.",
+        "parameters": [
+          {
+            "name": "auction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "lot": {
+                      "$ref": "#/components/schemas/AuctionLot"
+                    },
+                    "server_time": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The key or user id is wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This account or key may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Refused. error.code says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. See Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/lots/{auction_id}/watch": {
+      "put": {
+        "operationId": "watchAuctionLot",
+        "tags": [
+          "My auctions"
+        ],
+        "summary": "Watch a lot",
+        "description": "Adds the lot to your watchlist and its changes to your events.",
+        "parameters": [
+          {
+            "name": "auction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "auction_id": {
+                      "type": "integer"
+                    },
+                    "watching": {
+                      "type": "boolean"
+                    },
+                    "server_time": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The key or user id is wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This account or key may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. See Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "unwatchAuctionLot",
+        "tags": [
+          "My auctions"
+        ],
+        "summary": "Stop watching a lot",
+        "description": "Removes the lot from your watchlist.",
+        "parameters": [
+          {
+            "name": "auction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "auction_id": {
+                      "type": "integer"
+                    },
+                    "watching": {
+                      "type": "boolean"
+                    },
+                    "server_time": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The key or user id is wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This account or key may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. See Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bids": {
+      "post": {
+        "operationId": "placeAuctionBids",
+        "tags": [
+          "Bidding"
+        ],
+        "summary": "Place up to 25 bids",
+        "description": "Each bid stands on its own: one refused does not undo the others. The answer is 200 even when bids are refused, so check each result.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "bids": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 25,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "auction_id",
+                        "amount",
+                        "idempotency_key"
+                      ],
+                      "properties": {
+                        "auction_id": {
+                          "type": "integer"
+                        },
+                        "amount": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10000000,
+                          "example": 250,
+                          "description": "The most you will pay, in whole US dollars. We bid only as much as needed to lead and keep the rest as your private maximum."
+                        },
+                        "idempotency_key": {
+                          "type": "string",
+                          "minLength": 8,
+                          "maxLength": 100
+                        },
+                        "expected_current_bid": {
+                          "type": "integer",
+                          "description": "Optional. Refuse the bid with price_moved if the current bid is already above this."
+                        }
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "bids"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "accepted": {
+                      "type": "integer"
+                    },
+                    "refused": {
+                      "type": "integer"
+                    },
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "index": {
+                            "type": "integer"
+                          },
+                          "auction_id": {
+                            "type": "integer"
+                          },
+                          "status": {
+                            "type": "integer",
+                            "description": "The HTTP status this bid would have had on its own."
+                          },
+                          "replayed": {
+                            "type": "boolean"
+                          },
+                          "success": {
+                            "type": "boolean"
+                          },
+                          "outcome": {
+                            "type": "string"
+                          },
+                          "amount": {
+                            "type": "integer"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "lot": {
+                            "$ref": "#/components/schemas/AuctionLot"
+                          },
+                          "error": {
+                            "$ref": "#/components/schemas/AuctionErrorDetail"
+                          }
+                        }
+                      }
+                    },
+                    "server_time": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is malformed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The key or user id is wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This account or key may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. See Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auction-events": {
+      "get": {
+        "operationId": "listAuctionEvents",
+        "tags": [
+          "Lots"
+        ],
+        "summary": "List auction events",
+        "description": "Events with open lots. Use the id as event_id in GET /lots.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "open_lots": {
+                            "type": "integer"
+                          },
+                          "starts_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "last_lot_ends_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    "server_time": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The key or user id is wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This account or key may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. See Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/increments": {
+      "get": {
+        "operationId": "listBidIncrements",
+        "tags": [
+          "Lots"
+        ],
+        "summary": "List bid increments",
+        "description": "The step between bids at each price.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "from": {
+                            "type": "integer"
+                          },
+                          "below": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "increment": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    },
+                    "server_time": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The key or user id is wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This account or key may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. See Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me": {
+      "get": {
+        "operationId": "getAuctionAccount",
+        "tags": [
+          "My auctions"
+        ],
+        "summary": "Get your bidding account",
+        "description": "Whether you can bid, what blocks you if not, and how much of your limits is in use.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "account": {
+                      "$ref": "#/components/schemas/AuctionAccount"
+                    },
+                    "server_time": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The key or user id is wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This account or key may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. See Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/bids": {
+      "get": {
+        "operationId": "listMyAuctionBids",
+        "tags": [
+          "My auctions"
+        ],
+        "summary": "List lots you bid on",
+        "description": "Bids from the website and app count too.",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "description": "leading and outbid cover live lots only.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "leading",
+                "outbid",
+                "closed"
+              ],
+              "default": "all"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Page number.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "description": "Items per page.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AuctionLot"
+                      }
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "per_page": {
+                      "type": "integer"
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    },
+                    "server_time": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is malformed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The key or user id is wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This account or key may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. See Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/bid-requests": {
+      "get": {
+        "operationId": "listMyAuctionBidRequests",
+        "tags": [
+          "My auctions"
+        ],
+        "summary": "List your API bid requests",
+        "description": "Every bid sent with your key, accepted or not, newest first.",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Page number.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "description": "Items per page.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "auction_id": {
+                            "type": "integer"
+                          },
+                          "amount": {
+                            "type": "integer"
+                          },
+                          "idempotency_key": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "processing",
+                              "accepted",
+                              "rejected",
+                              "error"
+                            ]
+                          },
+                          "outcome": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "error": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "requested_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "per_page": {
+                      "type": "integer"
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    },
+                    "server_time": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is malformed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The key or user id is wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This account or key may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. See Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/wins": {
+      "get": {
+        "operationId": "listMyAuctionWins",
+        "tags": [
+          "My auctions"
+        ],
+        "summary": "List wins to pay for",
+        "description": "Pay on the website at pay_url. Unpaid wins can block new bids.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AuctionWin"
+                      }
+                    },
+                    "server_time": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The key or user id is wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This account or key may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. See Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/watchlist": {
+      "get": {
+        "operationId": "listMyAuctionWatchlist",
+        "tags": [
+          "My auctions"
+        ],
+        "summary": "List lots you watch",
+        "description": "Soonest to close first.",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Page number.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "description": "Items per page.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AuctionLot"
+                      }
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "per_page": {
+                      "type": "integer"
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    },
+                    "server_time": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is malformed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The key or user id is wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This account or key may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. See Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/events": {
+      "get": {
+        "operationId": "listAuctionFeed",
+        "tags": [
+          "Events and webhooks"
+        ],
+        "summary": "Read your event feed",
+        "description": "Changes on lots you bid on or watch, oldest first, kept 30 days. Without after you get the latest page. Pass next_cursor back as after to continue.",
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "description": "The next_cursor from your last call.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Events to return.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AuctionFeedEvent"
+                      }
+                    },
+                    "next_cursor": {
+                      "type": "integer"
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    },
+                    "server_time": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is malformed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The key or user id is wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This account or key may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. See Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/webhooks": {
+      "get": {
+        "operationId": "listAuctionWebhooks",
+        "tags": [
+          "Events and webhooks"
+        ],
+        "summary": "List webhooks",
+        "description": "Also returns every event type. Secrets are not shown again.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AuctionWebhook"
+                      }
+                    },
+                    "event_types": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
+                    "server_time": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The key or user id is wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This account or key may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. See Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createAuctionWebhook",
+        "tags": [
+          "Events and webhooks"
+        ],
+        "summary": "Create a webhook",
+        "description": "Up to 5 per account. Save the secret: it is shown only now and when you rotate it.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "A public https address."
+                  },
+                  "events": {
+                    "description": "\"*\" for every type, or a list of types.",
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "*"
+                        ]
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "auction.started",
+                            "auction.price_changed",
+                            "auction.leading",
+                            "auction.outbid",
+                            "auction.extended",
+                            "auction.ending_soon",
+                            "auction.won",
+                            "auction.lost",
+                            "auction.closed"
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "url"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "webhook": {
+                      "$ref": "#/components/schemas/AuctionWebhook"
+                    },
+                    "server_time": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is malformed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The key or user id is wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This account or key may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Refused. error.code says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. See Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/webhooks/{webhook_id}": {
+      "patch": {
+        "operationId": "updateAuctionWebhook",
+        "tags": [
+          "Events and webhooks"
+        ],
+        "summary": "Change a webhook",
+        "description": "Send only what changes. Setting status to active turns a disabled webhook back on.",
+        "parameters": [
+          {
+            "name": "webhook_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "events": {
+                    "description": "\"*\" for every type, or a list of types.",
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "*"
+                        ]
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "auction.started",
+                            "auction.price_changed",
+                            "auction.leading",
+                            "auction.outbid",
+                            "auction.extended",
+                            "auction.ending_soon",
+                            "auction.won",
+                            "auction.lost",
+                            "auction.closed"
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "active",
+                      "paused"
+                    ]
+                  },
+                  "rotate_secret": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "webhook": {
+                      "$ref": "#/components/schemas/AuctionWebhook"
+                    },
+                    "server_time": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is malformed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The key or user id is wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This account or key may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. See Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteAuctionWebhook",
+        "tags": [
+          "Events and webhooks"
+        ],
+        "summary": "Delete a webhook",
+        "description": "Deliveries still waiting are dropped.",
+        "parameters": [
+          {
+            "name": "webhook_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "deleted": {
+                      "type": "boolean"
+                    },
+                    "server_time": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The key or user id is wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This account or key may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. See Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/webhooks/{webhook_id}/test": {
+      "post": {
+        "operationId": "testAuctionWebhook",
+        "tags": [
+          "Events and webhooks"
+        ],
+        "summary": "Send a test event",
+        "description": "Queues a webhook.test event, sent within about a minute.",
+        "parameters": [
+          {
+            "name": "webhook_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "event_id": {
+                      "type": "integer"
+                    },
+                    "server_time": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The key or user id is wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This account or key may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Refused. error.code says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. See Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/webhooks/{webhook_id}/deliveries": {
+      "get": {
+        "operationId": "listAuctionWebhookDeliveries",
+        "tags": [
+          "Events and webhooks"
+        ],
+        "summary": "List recent deliveries",
+        "description": "The latest 50, with the answer your server gave.",
+        "parameters": [
+          {
+            "name": "webhook_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "event_id": {
+                            "type": "integer"
+                          },
+                          "type": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "pending",
+                              "delivered",
+                              "failed"
+                            ]
+                          },
+                          "attempts": {
+                            "type": "integer"
+                          },
+                          "last_code": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "last_error": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "next_attempt_at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    "server_time": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The key or user id is wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This account or key may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests. See Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "auctionsKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Seller API key with auction bidding turned on: https://www.atom.com/dashboard/seller/api-access"
+      },
+      "auctionsUserId": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Atom-User-Id",
+        "description": "Your Atom user id"
+      }
+    },
+    "schemas": {
+      "AuctionLot": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "upcoming",
+              "live",
+              "ended",
+              "closeout",
+              "sold",
+              "cancelled"
+            ]
+          },
+          "current_bid": {
+            "type": "number",
+            "description": "The current bid, or the starting price before the first bid."
+          },
+          "next_bid": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The lowest bid accepted now. Null once bidding is over."
+          },
+          "bid_count": {
+            "type": "integer"
+          },
+          "reserve_status": {
+            "type": "string",
+            "enum": [
+              "no_reserve",
+              "not_met",
+              "almost_met",
+              "met"
+            ],
+            "description": "The reserve amount itself is private."
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Late bids extend it."
+          },
+          "seconds_left": {
+            "type": "integer",
+            "nullable": true
+          },
+          "times_extended": {
+            "type": "integer"
+          },
+          "event_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "is_own_domain": {
+            "type": "boolean"
+          },
+          "url": {
+            "type": "string"
+          },
+          "me": {
+            "type": "object",
+            "properties": {
+              "has_bid": {
+                "type": "boolean"
+              },
+              "highest_bid": {
+                "type": "number",
+                "nullable": true
+              },
+              "is_leading": {
+                "type": "boolean"
+              },
+              "max_bid": {
+                "type": "number",
+                "nullable": true,
+                "description": "Your own maximum, while you lead. Nobody else sees it."
+              },
+              "watching": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      },
+      "AuctionBid": {
+        "type": "object",
+        "properties": {
+          "bidder": {
+            "type": "string"
+          },
+          "is_me": {
+            "type": "boolean"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "is_proxy": {
+            "type": "boolean",
+            "description": "Placed automatically from a maximum bid."
+          },
+          "placed_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AuctionWin": {
+        "type": "object",
+        "properties": {
+          "auction_id": {
+            "type": "integer"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "ended_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "pay_by": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Until then only you can buy it."
+          },
+          "pay_url": {
+            "type": "string"
+          }
+        }
+      },
+      "AuctionAccount": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "integer"
+          },
+          "can_bid": {
+            "type": "boolean"
+          },
+          "blocked_by": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AuctionErrorDetail"
+              }
+            ]
+          },
+          "private_auctions": {
+            "type": "boolean"
+          },
+          "available_balance": {
+            "type": "number"
+          },
+          "live_auction_limit": {
+            "type": "integer",
+            "nullable": true,
+            "description": "How many live auctions you may be in at once. Null means no limit."
+          },
+          "live_auctions": {
+            "type": "integer"
+          },
+          "committed": {
+            "type": "object",
+            "properties": {
+              "leading": {
+                "type": "number",
+                "description": "Your maximum on every live lot you lead."
+              },
+              "unpaid_wins": {
+                "type": "number"
+              },
+              "total": {
+                "type": "number"
+              }
+            }
+          },
+          "key": {
+            "type": "object",
+            "properties": {
+              "bidding": {
+                "type": "boolean"
+              },
+              "max_bid": {
+                "type": "integer",
+                "nullable": true
+              },
+              "max_committed": {
+                "type": "integer",
+                "nullable": true
+              },
+              "remaining": {
+                "type": "number",
+                "nullable": true
+              }
+            }
+          }
+        }
+      },
+      "AuctionFeedEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "auction.started",
+              "auction.price_changed",
+              "auction.leading",
+              "auction.outbid",
+              "auction.extended",
+              "auction.ending_soon",
+              "auction.won",
+              "auction.lost",
+              "auction.closed",
+              "webhook.test"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "lot": {
+                "$ref": "#/components/schemas/AuctionLot"
+              },
+              "win": {
+                "$ref": "#/components/schemas/AuctionWin"
+              }
+            },
+            "description": "win is present on auction.won only."
+          }
+        }
+      },
+      "AuctionWebhook": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "url": {
+            "type": "string"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "paused",
+              "disabled"
+            ]
+          },
+          "disabled_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "last_success_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "last_failure_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "secret": {
+            "type": "string",
+            "description": "On create and rotate only."
+          }
+        }
+      },
+      "AuctionErrorDetail": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true,
+        "description": "Some codes add fields, such as next_bid, suggested_amount, limit or action_url."
+      },
+      "AuctionError": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": false
+          },
+          "error": {
+            "$ref": "#/components/schemas/AuctionErrorDetail"
+          },
+          "server_time": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    }
+  }
+}

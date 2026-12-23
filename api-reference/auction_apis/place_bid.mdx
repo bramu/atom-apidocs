@@ -1,0 +1,9 @@
+---
+title: 'Place a bid'
+openapi: 'api-reference/auction_apis/openapi.json POST /lots/{auction_id}/bids'
+playground: 'simple'
+---
+
+<Warning>This places a real, binding bid. Use [Check a bid](/api-reference/auction_apis/preview_bid) to test an amount without placing it.</Warning>
+
+`amount` is the most you will pay, not the next bid. See [Placing bids](/guides/auction_bidding) for how maximum bids, retries and `expected_current_bid` work.

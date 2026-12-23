@@ -1,0 +1,110 @@
+---
+title: Auction API errors
+description: Every Auctions API error code and what to do about it.
+---
+
+Errors return an HTTP status code and a JSON body in this shape:
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "bid_too_low",
+    "message": "The lowest bid right now is $325.",
+    "next_bid": 325
+  },
+  "server_time": "2026-12-22T16:34:13Z"
+}
+```
+
+| Field | Description |
+| ----- | ----------- |
+| `error.code` | Stable, machine-readable code from the tables below. Branch on this. |
+| `error.message` | Human-readable explanation, safe to log. The wording may change, so don't match on it. |
+| extra fields | Some errors add context, such as `next_bid`, `suggested_amount`, `action_url` or `retry_after`. |
+
+<Note>The other Atom APIs return `error_code` at the top level. The Auctions API puts `code` inside `error`.</Note>
+
+## Error codes
+
+### 400: The request is wrong
+
+| `error.code` | What it means | What to do |
+| --- | --- | --- |
+| `invalid_json` | The request body is not valid JSON. | Fix the body. |
+| `invalid_amount` | `amount` is missing, not a whole number, or too large. | Send whole US dollars, for example `250`. |
+| `invalid_parameter` | A parameter has a value we don't accept. | Fix the value described in `message`. |
+| `idempotency_key_required` | The bid has no `Idempotency-Key`, or it isn't 8 to 100 characters without spaces. | Send a new key for each bid. |
+| `invalid_url` | The webhook URL isn't a public `https` address. | Use a public `https` URL without a username or password in it. |
+| `invalid_events` | `events` has a type that doesn't exist. | Use the types in [Events and webhooks](/guides/auction_webhooks), or `"*"`. |
+
+### 401: Your key
+
+| `error.code` | What it means | What to do |
+| --- | --- | --- |
+| `missing_credentials` | The key or user ID is missing. | Send both headers. |
+| `invalid_credentials` | The key and user ID don't match an active key. | Check both on the API Access page. |
+
+### 403: Your account or key isn't allowed
+
+| `error.code` | What it means | What to do |
+| --- | --- | --- |
+| `not_available` | The Auctions API isn't open to your account yet. | Contact support to ask for access. |
+| `account_unavailable` | The account isn't active. | Contact support. |
+| `bidding_not_enabled` | Bidding is off for this key. | Turn it on from the API Access page. |
+| `auction_profile_required` | You have no auction profile yet. | Set it up at `action_url`. |
+| `auction_access_revoked` | Your access to auctions is on hold. | Contact support. |
+| `auction_public_only` | Your account can bid in public auction events only. | Bid on lots that have an `event_id`. |
+
+### 404: Not found
+
+| `error.code` | What it means | What to do |
+| --- | --- | --- |
+| `not_found` | The lot, domain or webhook doesn't exist. | Check the ID or name. |
+
+### 409: Conflicts
+
+| `error.code` | What it means | What to do |
+| --- | --- | --- |
+| `price_moved` | The current bid is above your `expected_current_bid`. Nothing was placed. | Look at `current_bid` and `next_bid`, then decide. |
+| `idempotency_conflict` | The key was already used for a different bid. | Use a new key. |
+| `bid_in_progress` | The first request with this key hasn't finished. | Wait a moment, then check the lot. |
+
+### 422: The request is fine, but we can't do it
+
+| `error.code` | What it means | What to do |
+| --- | --- | --- |
+| `bid_too_low` | The amount is below the lowest bid accepted now. | Bid at least `next_bid`. |
+| `invalid_increment` | The amount doesn't fit the bid steps. | Use `suggested_amount`. |
+| `bidding_closed` | The lot isn't taking bids. It hasn't opened, or it has closed. | Check `status` on the lot. |
+| `bidding_on_hold` | Bidding on this lot is paused while we look into it. | Try again later. |
+| `bid_rejected` | The auction refused the bid. | Read `message`, then check the lot. |
+| `own_domain` | The domain is yours. | You can't bid on your own domains. |
+| `min_balance_required` | This bid needs a $100 account balance. | Add funds at `action_url`. |
+| `unpaid_win` | You have a win to pay for. | Pay it first. `unpaid_wins` lists them. |
+| `active_auction_limit` | New accounts can bid in one live auction at a time. | Wait for that auction to end. |
+| `key_bid_limit` | The amount is above this key's limit for one auction. | Bid less, or raise the limit on the key's page. |
+| `key_exposure_limit` | The bid would take you above this key's total limit. | Bid less, or raise the limit on the key's page. |
+| `nothing_to_cancel` | You have no unused maximum on this lot. | Nothing to do. |
+| `webhook_limit` | You already have the most webhooks allowed. | Delete one first. |
+| `webhook_not_active` | The webhook is paused or disabled. | Set `status` to `active` first. |
+
+### 429: Too many requests
+
+| `error.code` | What it means | What to do |
+| --- | --- | --- |
+| `rate_limited` | Too many requests. | Wait `retry_after` seconds. |
+
+### 500: Problems on our side
+
+| `error.code` | What it means | What to do |
+| --- | --- | --- |
+| `bid_failed` | Something went wrong and **no bid was placed**. | Try again with a new key. |
+| `server_error` | Something went wrong on our side. | Retry with backoff. For a bid, use the **same** key. |
+
+
+## Handling errors
+
+- **Check the HTTP status first,** then `error.code`. For [several bids at once](/api-reference/auction_apis/place_bids), check each result as well.
+- **After a timeout on a bid, retry with the same `Idempotency-Key`.** You can't bid twice by accident. See [Retry safely](/guides/auction_bidding#retry-safely).
+- **Don't retry 403 and 422 errors as they are.** They won't change until you change the bid, the key's limits or your account.
