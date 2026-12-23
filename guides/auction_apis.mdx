@@ -1,0 +1,138 @@
+---
+title: Auctions API Guide
+description: Find live domain auctions, place bids, and hear when you're outbid or win.
+---
+
+<Info>**Early access.** The Auctions API is being opened account by account. If yours isn't open yet, requests return `not_available`. To ask for access, contact [service@atom.com](mailto:service@atom.com).</Info>
+
+## Overview
+
+The Auctions API lets your software take part in Atom domain auctions for your account. You can:
+
+- Browse and search live auctions
+- Check a bid, place it, or cancel your maximum
+- Follow the lots you bid on or watch, through an event feed or signed webhooks
+- See your wins and get the link to pay for them
+
+<Warning>Bids are real and binding, the same as bids you place on the website. There is no sandbox. Use [Check a bid](/api-reference/auction_apis/preview_bid) to test an amount without placing it.</Warning>
+
+## Before you start
+
+<Steps>
+  <Step title="Set up your auction profile">
+    Choose your screen name and accept the Auction Terms on the [auction profile page](https://www.atom.com/dashboard/auctions/setup-profile). Your screen name is what other bidders see.
+  </Step>
+  <Step title="Create a key">
+    On the [API Access](https://www.atom.com/dashboard/seller/api-access) page, find **Auctions API** and click **Create Key**. Bidding is turned on for that key, and you can set spending limits.
+
+    Already have a Seller Marketplace API key? The Auctions API uses the same one. Click **Turn on bidding** instead.
+  </Step>
+  <Step title="Check that you're ready">
+    Call [Get your bidding account](/api-reference/auction_apis/bidding_account). `can_bid` is `true` when you can bid. If not, `blocked_by` tells you why.
+  </Step>
+</Steps>
+
+### Base URL
+
+```
+https://www.atom.com/api/auctions/v1
+```
+
+### Authentication
+
+Send your key and your Atom user ID as headers with every request:
+
+| Header | Value |
+| ------ | ----- |
+| `Authorization` | `Bearer YOUR_API_KEY` |
+| `X-Atom-User-Id` | The Atom user ID the key belongs to |
+
+```bash
+curl https://www.atom.com/api/auctions/v1/me \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "X-Atom-User-Id: YOUR_USER_ID"
+```
+
+The `api_token` and `user_id` parameters used by the Seller APIs also work, but headers keep your key out of logs. Keep the key on your server: anyone who has it can bid with your money.
+
+### Spending limits
+
+Each key can have two limits, set on its page in the dashboard:
+
+| Limit | What it does |
+| ----- | ------------ |
+| Most it can bid on one auction | Refuses any single bid above this amount (`key_bid_limit`). |
+| Most it can commit in total | Refuses a bid that would take your open commitments above this amount (`key_exposure_limit`). It counts your maximum on every auction you lead, plus wins you haven't paid for, including bids placed on the website. |
+
+Limits apply to bids made through the API. Bids you place on the website aren't blocked by them.
+
+### Rate limits
+
+Responses include `X-RateLimit-Limit` and `X-RateLimit-Remaining` headers, for a one-minute window. Over the limit you get HTTP 429 with the code `rate_limited`. Wait `retry_after` seconds before trying again.
+
+To follow many auctions, use [Get up to 100 lots at once](/api-reference/auction_apis/lot_statuses) instead of calling each lot.
+
+### Responses
+
+- Amounts are whole US dollars.
+- Times are UTC, for example `2026-12-27T19:00:00Z`.
+- Every response has `success` and `server_time`. Near a close, compare with `server_time` rather than your own clock.
+
+## Find an auction
+
+```bash
+curl "https://www.atom.com/api/auctions/v1/lots?tld=ai&max_price=500&sort=ending" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "X-Atom-User-Id: YOUR_USER_ID"
+```
+
+Each auction is a **lot**:
+
+```json
+{
+  "id": 12345,
+  "domain": "example.ai",
+  "status": "live",
+  "current_bid": 300,
+  "next_bid": 325,
+  "bid_count": 6,
+  "reserve_status": "not_met",
+  "starts_at": "2026-12-22T19:00:00Z",
+  "ends_at": "2026-12-27T19:00:00Z",
+  "seconds_left": 345459,
+  "times_extended": 0,
+  "event_id": 405,
+  "is_own_domain": false,
+  "url": "https://www.atom.com/domain-auctions/example.ai",
+  "me": {
+    "has_bid": true,
+    "highest_bid": 275,
+    "is_leading": false,
+    "max_bid": null,
+    "watching": true
+  }
+}
+```
+
+| Field | Meaning |
+| ----- | ------- |
+| `next_bid` | The lowest bid accepted right now. |
+| `reserve_status` | `no_reserve`, `not_met` or `met`. The reserve amount itself is never shown. |
+| `me.max_bid` | Your own maximum while you lead. Other bidders' maximums are never shown. |
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Placing bids" icon="gavel" href="/guides/auction_bidding">
+    Maximum bids, safe retries, who can bid, and paying for a win.
+  </Card>
+  <Card title="Events and webhooks" icon="bell" href="/guides/auction_webhooks">
+    Hear when you're outbid, when a lot is about to close, and when you win.
+  </Card>
+  <Card title="Errors" icon="triangle-exclamation" href="/guides/auction_errors">
+    Every error code and what to do about it.
+  </Card>
+  <Card title="List lots" icon="list" href="/api-reference/auction_apis/list_lots">
+    Every filter and sort order.
+  </Card>
+</CardGroup>

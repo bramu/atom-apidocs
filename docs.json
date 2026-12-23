@@ -10,7 +10,8 @@
   "favicon": "/logo/fav.png",
   "openapi": [
     "api-reference/registrar_apis/openapi.json",
-    "api-reference/openapi.json"
+    "api-reference/openapi.json",
+    "api-reference/auction_apis/openapi.json"
   ],
   "navigation": {
     "tabs": [
@@ -155,6 +156,65 @@
               "api-reference/seller_apis/get_grade_domain_result",
               "api-reference/seller_apis/bulk_upload",
               "api-reference/seller_apis/bulk_upload_status"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Auction APIs",
+        "groups": [
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/auction_apis",
+              "guides/auction_bidding",
+              "guides/auction_webhooks",
+              "guides/auction_errors"
+            ]
+          },
+          {
+            "group": "Lots",
+            "pages": [
+              "api-reference/auction_apis/list_lots",
+              "api-reference/auction_apis/lot_statuses",
+              "api-reference/auction_apis/lot_by_domain",
+              "api-reference/auction_apis/get_lot",
+              "api-reference/auction_apis/bid_history",
+              "api-reference/auction_apis/list_auction_events",
+              "api-reference/auction_apis/bid_increments"
+            ]
+          },
+          {
+            "group": "Bidding",
+            "pages": [
+              "api-reference/auction_apis/preview_bid",
+              "api-reference/auction_apis/place_bid",
+              "api-reference/auction_apis/place_bids",
+              "api-reference/auction_apis/cancel_max_bid"
+            ]
+          },
+          {
+            "group": "My Auctions",
+            "pages": [
+              "api-reference/auction_apis/bidding_account",
+              "api-reference/auction_apis/my_bids",
+              "api-reference/auction_apis/bid_requests",
+              "api-reference/auction_apis/my_wins",
+              "api-reference/auction_apis/watchlist",
+              "api-reference/auction_apis/watch_lot",
+              "api-reference/auction_apis/unwatch_lot"
+            ]
+          },
+          {
+            "group": "Events & Webhooks",
+            "pages": [
+              "api-reference/auction_apis/event_feed",
+              "api-reference/auction_apis/list_webhooks",
+              "api-reference/auction_apis/create_webhook",
+              "api-reference/auction_apis/update_webhook",
+              "api-reference/auction_apis/delete_webhook",
+              "api-reference/auction_apis/test_webhook",
+              "api-reference/auction_apis/webhook_deliveries"
             ]
           }
         ]
