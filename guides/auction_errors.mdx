@@ -36,6 +36,7 @@ Errors return an HTTP status code and a JSON body in this shape:
 | `invalid_parameter` | A parameter has a value we don't accept. | Fix the value described in `message`. |
 | `idempotency_key_required` | The bid has no `Idempotency-Key`, or it isn't 8 to 100 characters without spaces. | Send a new key for each bid. |
 | `invalid_url` | The webhook URL isn't a public `https` address. | Use a public `https` URL without a username or password in it. |
+| `key_in_url` | Your API key was in the URL. | Send it in the `Authorization` header. If others may have seen the URL, replace the key. |
 | `invalid_events` | `events` has a type that doesn't exist. | Use the types in [Events and webhooks](/guides/auction_webhooks), or `"*"`. |
 
 ### 401: Your key
@@ -51,7 +52,7 @@ Errors return an HTTP status code and a JSON body in this shape:
 | --- | --- | --- |
 | `not_available` | The Auctions API isn't open to your account yet. | Contact support to ask for access. |
 | `account_unavailable` | The account isn't active. | Contact support. |
-| `bidding_not_enabled` | Bidding is off for this key. | Turn it on from the API Access page. |
+| `bidding_not_enabled` | Bidding is off for this key, or it has no per-auction limit. | Turn it on and set the limit from the API Access page. |
 | `auction_profile_required` | You have no auction profile yet. | Set it up at `action_url`. |
 | `auction_access_revoked` | Your access to auctions is on hold. | Contact support. |
 | `auction_public_only` | Your account can bid in public auction events only. | Bid on lots that have an `event_id`. |
