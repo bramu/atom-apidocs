@@ -67,6 +67,7 @@ Each delivery is a POST with these headers:
 
 - **Answer with any 2xx status within 8 seconds.** Do slow work afterwards.
 - **Failed deliveries are retried** after 30 seconds, 2 minutes, 10 minutes, 1 hour, 4 hours and 12 hours. If deliveries keep failing, the webhook is disabled. Set its `status` to `active` to turn it back on.
+- **A new key turns webhooks off.** Replacing or deleting your API key, or changing your password, disables your webhooks. Check each address is yours, then set `status` to `active`.
 - **The same event can arrive twice, or out of order.** Use its `id` to ignore repeats.
 
 Use [Send a test event](/api-reference/auction_apis/test_webhook) to check your setup, and [List recent deliveries](/api-reference/auction_apis/webhook_deliveries) to see what your server answered.

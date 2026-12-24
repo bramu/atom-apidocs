@@ -23,7 +23,7 @@ The Auctions API lets your software take part in Atom domain auctions for your a
     Choose your screen name and accept the Auction Terms on the [auction profile page](https://www.atom.com/dashboard/auctions/setup-profile). Your screen name is what other bidders see.
   </Step>
   <Step title="Create a key">
-    On the [API Access](https://www.atom.com/dashboard/seller/api-access) page, find **Auctions API** and click **Create Key**. Bidding is turned on for that key, and you can set spending limits.
+    On the [API Access](https://www.atom.com/dashboard/seller/api-access) page, find **Auctions API** and click **Create Key**. Bidding is turned on for that key. Set the most it can bid on one auction.
 
     Already have a Seller Marketplace API key? The Auctions API uses the same one. Click **Turn on bidding** instead.
   </Step>
@@ -53,11 +53,11 @@ curl https://www.atom.com/api/auctions/v1/me \
   -H "X-Atom-User-Id: YOUR_USER_ID"
 ```
 
-The `api_token` and `user_id` parameters used by the Seller APIs also work, but headers keep your key out of logs. Keep the key on your server: anyone who has it can bid with your money.
+Send the key in the header, never in the URL: a key in the URL is refused (`key_in_url`), because URLs end up in logs. Keep the key on your server: anyone who has it can bid with your money.
 
 ### Spending limits
 
-Each key can have two limits, set on its page in the dashboard:
+A key needs a per-auction limit before it can bid. The total limit is optional. Set both on the key's page in the dashboard:
 
 | Limit | What it does |
 | ----- | ------------ |
