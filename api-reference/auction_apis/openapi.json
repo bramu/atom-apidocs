@@ -3,7 +3,7 @@
   "info": {
     "title": "Atom Auctions API",
     "version": "1.0.0",
-    "description": "Find domain auctions, place and manage bids, and follow them with events and signed webhooks. Bids are real and binding. Early access: opened account by account.",
+    "description": "Find domain auctions, place and manage bids, and follow them with events and signed webhooks. Bids are real and binding.",
     "contact": {
       "email": "service@atom.com",
       "url": "https://www.atom.com"
